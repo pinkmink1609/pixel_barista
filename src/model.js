@@ -92,3 +92,14 @@ export function face(verdict) {
   if (missed('asleep')) return 'wired';
   return 'neutral';
 }
+
+// Hours after serving when the caffeine drops under the sharp line inside the sharp stretch.
+// Null when it never does, or when it was already under the line at the start.
+export function woreOffAt(amounts, customer, rules) {
+  if (!customer.sharp) return null;
+  const tickAt = (hours) => (hours * 60) / rules.tickMinutes;
+  const start = tickAt(customer.sharp.from);
+  const stretch = amounts.slice(start, tickAt(customer.sharp.to) + 1);
+  const drop = stretch.findIndex((mg) => mg < rules.sharpMg);
+  return drop > 0 ? ((start + drop) * rules.tickMinutes) / 60 : null;
+}

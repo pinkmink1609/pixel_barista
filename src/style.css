@@ -1,0 +1,164 @@
+/* The 16 Neon Arcade colours from docs/art/style-board.html. No other colours. */
+:root {
+  --outline: #0d0b1a;
+  --night: #1b1740;
+  --dusk: #3a2f6b;
+  --wood-dk: #4a2545;
+  --wood: #7a3b69;
+  --tan: #c06c84;
+  --cream: #f8e9d2;
+  --white: #ffffff;
+  --espresso: #2a1a2e;
+  --caramel: #c97b3c;
+  --red: #ff4d6d;
+  --amber: #ffd166;
+  --green: #0a9a78;
+  --mint: #06d6a0;
+  --blue: #4cc9f0;
+  --rose: #ff9ebb;
+
+  /* Each font is only sharp at sizes that fit its own pixel grid. */
+  --body-font: calc(56px / 3) / 20px "Jersey 10", sans-serif;
+  --big-font: 16px / 24px "Press Start 2P", monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px 0; background: var(--outline); color: var(--cream); font: var(--body-font); }
+h1, h2, p, ol, ul { margin: 0; padding: 0; font: inherit; }
+ol, ul { list-style: none; }
+b { font-weight: 400; }
+button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
+button:disabled { cursor: default; }
+button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); outline-offset: 0; }
+
+#game { width: 1040px; min-height: 688px; margin: 0 auto; padding: 12px; background: var(--night); border: 4px solid var(--dusk); }
+.load-error { padding: 24px; }
+
+.big, .logo, .btn { font: var(--big-font); }
+.logo { color: var(--amber); }
+
+.btn { padding: 6px 8px; white-space: nowrap; color: var(--outline); background: var(--cream); border: 4px solid var(--outline);
+  box-shadow: inset -4px -4px 0 var(--tan), inset 4px 4px 0 var(--white); }
+.btn.primary { background: var(--mint); box-shadow: inset -4px -4px 0 var(--green), inset 4px 4px 0 var(--white); }
+.btn:disabled, .btn.primary:disabled, .ingredient:disabled { color: var(--tan); background: var(--dusk); box-shadow: none; }
+.button-row { display: flex; justify-content: center; gap: 16px; }
+.button-row .btn { padding: 10px 20px; }
+
+/* ---------- narrow window ---------- */
+#notice { display: none; padding: 24px 16px; text-align: center; }
+#notice h1 { font-size: calc(112px / 3); line-height: 40px; }
+#notice p { margin: 16px 0 24px; }
+@media (max-width: 1039.98px) {
+  body:not(.narrow-ok) #notice { display: block; }
+  body:not(.narrow-ok) #game { display: none; }
+}
+
+/* ---------- the café ---------- */
+.scene { position: relative; background: var(--dusk); border: 4px solid var(--outline); overflow: hidden; }
+.window { position: absolute; left: 12px; top: 24px; width: 152px; height: 112px; background: var(--night); border: 4px solid var(--outline); }
+.window::before, .window::after { content: ""; position: absolute; background: var(--outline); }
+.window::before { left: 70px; top: 0; bottom: 0; width: 4px; }
+.window::after { top: 50px; left: 0; right: 0; height: 4px; }
+.counter { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: var(--wood); border-top: 4px solid var(--outline);
+  box-shadow: inset 0 12px 0 var(--tan), inset 0 16px 0 var(--wood-dk); }
+
+/* ---------- Title ---------- */
+.title-screen { display: grid; gap: 24px; text-align: center; }
+.title-screen .scene { height: 520px; }
+.title-screen .window { left: 48px; }
+.title-screen .window.second { left: auto; right: 48px; }
+.title-logo { position: absolute; left: 0; right: 0; top: 200px; }
+.title-logo h1 { font: 64px / 72px "Press Start 2P", monospace; color: var(--amber); }
+.title-logo p { margin-top: 16px; font: 32px / 40px "Press Start 2P", monospace; color: var(--mint); }
+
+/* ---------- How to play ---------- */
+.howto-screen { display: grid; gap: 40px; padding: 96px 20px 0; text-align: center; }
+.howto-screen h1 { color: var(--amber); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { min-height: 240px; padding: 24px 20px; color: var(--outline); background: var(--cream); border: 4px solid var(--outline); }
+.card b { display: block; margin-bottom: 16px; font-size: 32px; line-height: 40px; color: var(--wood); }
+.card h2 { margin-bottom: 12px; font-size: calc(112px / 3); line-height: 40px; }
+
+/* ---------- Play ---------- */
+.hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 4px 8px; letter-spacing: 1px; }
+.hud-right { display: flex; justify-content: flex-end; gap: 24px; }
+.hud-right b { color: var(--amber); }
+
+.stage { display: grid; grid-template-columns: 464px 1fr; gap: 12px; height: 456px; }
+.stage .customer { position: absolute; left: 44px; bottom: 72px; width: 192px; height: 192px; padding: 40px 8px 0; text-align: center;
+  display: flex; flex-direction: column; gap: 4px; background: var(--wood); border: 4px solid var(--outline); }
+.customer b { font-size: calc(112px / 3); line-height: 40px; }
+.customer .face { color: var(--amber); }
+.bubble { position: absolute; left: 248px; top: 12px; width: 200px; padding: 8px 10px; color: var(--outline); background: var(--cream); border: 4px solid var(--outline); }
+.bubble small { display: block; margin-top: 4px; font-size: 1em; color: var(--wood-dk); }
+.bubble::before { content: ""; position: absolute; left: -12px; top: 32px; width: 8px; height: 8px; background: var(--cream); border: 4px solid var(--outline); border-right: 0; }
+.cup { position: absolute; left: 276px; bottom: 48px; width: 120px; display: flex; flex-direction: column-reverse; background: var(--night); border: 4px solid var(--outline); border-top: 0; }
+.cup li { height: 24px; padding-top: 2px; text-align: center; border-top: 1px solid var(--dusk); }
+.cup li.full { color: var(--outline); background: var(--caramel); border-color: var(--outline); }
+
+.panel { display: flex; flex-direction: column; padding: 8px 12px; background: var(--outline); border: 4px solid var(--dusk); }
+.panel h2 { color: var(--mint); letter-spacing: 1px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; min-height: 28px; margin-bottom: 4px; }
+.hint { color: var(--rose); }
+
+.body-switch { display: flex; }
+.body-switch button { padding: 2px 8px; color: var(--cream); background: var(--night); border: 2px solid var(--dusk); }
+.body-switch button + button { border-left: 0; }
+.body-switch button[aria-pressed="true"] { color: var(--outline); background: var(--mint); }
+
+/* 388 x 202 is the canvas at x2. The gutters hold the labels. */
+.chart { position: relative; flex: none; margin: 8px 0 0 40px; width: 388px; height: 228px; }
+.chart canvas { display: block; width: 388px; height: 202px; image-rendering: pixelated; }
+.chart span { position: absolute; }
+.chart-mg { right: 100%; top: calc(var(--top) - 9px); margin-right: 6px; }
+.chart-level { left: 100%; top: calc(var(--top) - 9px); margin-left: 6px; }
+.chart-hour { top: 206px; left: calc(var(--left) - 24px); width: 48px; text-align: center; }
+
+.legend { display: flex; gap: 16px; margin: 2px 0 8px; white-space: nowrap; }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+
+.order li { display: flex; align-items: center; gap: 8px; height: 22px; }
+.order .detail { margin-left: auto; }
+.order .met .detail { color: var(--mint); }
+.order .missed .detail, .order .jitters { color: var(--red); }
+
+/* Tick and cross as 2px dots: neither font has the signs. */
+.mark { position: relative; flex: none; width: 20px; height: 20px; border: 2px solid var(--dusk); }
+.mark::before { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 2px; }
+.met .mark { color: var(--mint); border-color: var(--green); }
+.met .mark::before { box-shadow: 2px 6px, 2px 8px, 4px 8px, 4px 10px, 6px 10px, 6px 12px, 8px 8px, 8px 10px, 10px 6px, 10px 8px, 12px 4px, 12px 6px; }
+.missed .mark { color: var(--red); border-color: var(--red); }
+.missed .mark::before { box-shadow: 2px 2px, 4px 4px, 6px 6px, 8px 8px, 10px 10px, 12px 12px, 12px 2px, 10px 4px, 8px 6px, 6px 8px, 4px 10px, 2px 12px; }
+
+.result-head h2, .result-head b { font: var(--big-font); letter-spacing: 0; color: var(--amber); }
+.result-head b { color: var(--mint); }
+.result-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: auto; }
+
+.bar { display: grid; grid-template-columns: 1fr 312px; gap: 12px; margin-top: 12px; }
+.shelf { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.ingredient { padding: 6px 2px; color: var(--outline); background: var(--cream); border: 4px solid var(--outline);
+  box-shadow: inset -4px -4px 0 var(--tan), inset 4px 4px 0 var(--white); }
+.ingredient b, .ingredient small { display: block; font-size: 1em; }
+.ingredient small { color: var(--wood); }
+.ingredient:disabled small { color: inherit; }
+.ingredient:not(:disabled):hover { background: var(--amber); }
+
+.cup-side { display: grid; gap: 8px; }
+.cup-panel { padding: 8px 12px; background: var(--outline); border: 4px solid var(--dusk); }
+.cup-panel b { color: var(--amber); letter-spacing: 1px; }
+.contents { height: 40px; }
+.total { display: flex; justify-content: space-between; }
+.cup-full { color: var(--rose); }
+.cup-buttons { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+
+/* ---------- End of shift ---------- */
+.end-screen { display: grid; gap: 24px; justify-items: center; padding-top: 88px; text-align: center; }
+.score { display: flex; gap: 48px; font: 32px / 40px "Press Start 2P", monospace; }
+.rank { font: 24px / 32px "Press Start 2P", monospace; color: var(--mint); }
+.squares { display: flex; gap: 8px; }
+.squares i { width: 48px; height: 48px; border: 4px solid var(--outline); }
+.squares .green { background: var(--mint); }
+.squares .yellow { background: var(--amber); }
+.squares .red { background: var(--red); }
+.copy-box label { display: block; margin-bottom: 8px; color: var(--rose); }
+.copy-box textarea { width: 480px; padding: 8px; font: var(--body-font); color: var(--outline); background: var(--cream); border: 4px solid var(--outline); border-radius: 0; resize: none; }

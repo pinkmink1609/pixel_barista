@@ -1,8 +1,190 @@
 // Every string the player reads, except customer speech, which is in data/customers.json.
 
+// `hour` counts from the first midnight and may pass 24: 28 is 4 AM the next morning.
+function clockParts(hour) {
+  const minutes = Math.round(hour * 60) % (24 * 60);
+  const h = Math.floor(minutes / 60);
+  return {
+    minutes,
+    h12: h % 12 || 12,
+    mm: String(minutes % 60).padStart(2, '0'),
+    half: h < 12 ? 'AM' : 'PM',
+  };
+}
+
+// In sentences: 9 PM, 9:30 AM, midnight, noon.
+export function formatTime(hour) {
+  const { minutes, h12, mm, half } = clockParts(hour);
+  if (minutes === 0) return 'midnight';
+  if (minutes === 12 * 60) return 'noon';
+  return mm === '00' ? `${h12} ${half}` : `${h12}:${mm} ${half}`;
+}
+
+// The clock at the top of the screen: 8:00 PM.
+export function formatClock(hour) {
+  const { h12, mm, half } = clockParts(hour);
+  return `${h12}:${mm} ${half}`;
+}
+
+// Under the chart, where space is short: 8PM.
+export function formatAxis(hour) {
+  const { h12, half } = clockParts(hour);
+  return `${h12}${half}`;
+}
+
+// "no ice yet" only makes sense while the cup can still change, so the result has its own words.
+const NOTE_DETAILS = {
+  'ICED': { met: 'has ice', missed: 'no ice yet', missedServed: 'no ice' },
+  'HOT': { met: 'nothing cold', missed: 'has something cold', missedServed: 'had something cold' },
+  'NO COFFEE': { met: 'no coffee taste', missed: 'tastes of coffee', missedServed: 'tasted of coffee' },
+};
+
+const DISCLAIMER = 'A just-for-fun simulation, not health advice.';
+
 export const strings = {
+  logo: 'PIXEL BARISTA',
+  subtitle: 'NIGHT SHIFT',
+  disclaimer: DISCLAIMER,
+  loadError: 'The café could not open. Please reload the page.',
+
+  notice: {
+    title: 'Best played on a computer',
+    body: 'This window is too narrow for the whole café.',
+    button: 'CONTINUE ANYWAY',
+  },
+
+  title: { start: 'START SHIFT', howTo: 'HOW TO PLAY' },
+
+  howTo: {
+    heading: 'HOW TO PLAY',
+    cards: [
+      {
+        title: 'Read the order',
+        body: 'Every customer needs to be sharp at some hours and asleep at others.',
+      },
+      {
+        title: 'Pour and watch',
+        body: 'Each ingredient changes the caffeine forecast. Poured is poured: you can dump the cup, but it costs tips.',
+      },
+      {
+        title: 'Serve',
+        body: 'Meet every line of the order and they leave happy.',
+      },
+    ],
+    done: 'GOT IT',
+    skip: 'SKIP',
+  },
+
+  hud: {
+    customer: (number, total) => `NIGHT SHIFT · CUSTOMER ${number}/${total}`,
+    tips: 'TIPS',
+    money: (amount) => `$${amount}`,
+  },
+
+  play: {
+    forecast: '24H FORECAST',
+    averagePerson: 'AVERAGE PERSON',
+    bodySwitch: { fast: 'FAST BURNER', average: 'AVERAGE', slow: 'SLOW BURNER' },
+    bodySwitchLabel: 'Forecast for',
+    order: 'THE ORDER',
+    inTheCup: (count, size) => `IN THE CUP · ${count} OF ${size}`,
+    emptyCup: 'Nothing yet',
+    ingredient: (name, count) => (count > 1 ? `${name} x${count}` : name),
+    totalMg: (mg) => `${mg} mg caffeine`,
+    cupFull: 'The cup is full',
+    dump: (cost) => `DUMP -$${cost}`,
+    dumpFree: 'DUMP · FREE',
+    serve: 'SERVE',
+    noteHint: 'New: an order note. It is about what is in the cup.',
+    bodyHint: (name) => `New: not everyone is average. ${name}'s words tell you which to pick.`,
+  },
+
+  chart: {
+    label: 'Caffeine in the body over 24 hours',
+    jitters: 'jitters',
+    sharp: 'sharp',
+    sleep: 'sleep',
+    sharpZone: 'must be sharp',
+    sleepZone: 'must be asleep',
+    curve: 'caffeine in body',
+    realCurve: 'what happened',
+    forecastCurve: 'forecast',
+  },
+
+  order: {
+    met: 'met',
+    missed: 'missed',
+    notChecked: 'not checked yet',
+    jitters: (peak) => `JITTERS: peaks at ${peak} mg`,
+  },
+
+  result: {
+    tip: (amount) => `TIP $${amount}`,
+    faces: { happy: 'happy', wired: 'wired', sleepy: 'sleepy', neutral: 'neutral' },
+    bodyType: { fast: 'Body type: fast burner', average: 'Body type: average', slow: 'Body type: slow burner' },
+    next: 'NEXT',
+  },
+
+  end: {
+    heading: 'SHIFT OVER',
+    happy: (happy, total) => `${happy}/${total} HAPPY`,
+    tips: (amount) => `$${amount} TIPS`,
+    customerTip: (name, amount) => `${name} $${amount}`,
+    squares: { green: 'happy', yellow: 'some lines met', red: 'unhappy' },
+    copy: 'COPY RESULT',
+    copied: 'COPIED',
+    copyByHand: 'Copying did not work here. Select the text and copy it by hand:',
+    playAgain: 'PLAY AGAIN',
+  },
+
   share: {
     title: 'Pixel Barista: Night Shift',
     score: (happy, customers, tips) => `${happy}/${customers} happy · $${tips} tips`,
   },
 };
+
+const timeFor = (customer, hoursAfterServing) => formatTime(customer.arrivesHour + hoursAfterServing);
+
+export function orderLabel(line, customer) {
+  if (line.kind === 'sharp') {
+    return `SHARP ${timeFor(customer, customer.sharp.from)} to ${timeFor(customer, customer.sharp.to)}`;
+  }
+  if (line.kind === 'asleep') return `ASLEEP by ${timeFor(customer, customer.asleepBy)}`;
+  return customer.note;
+}
+
+export function orderDetail(line, customer, served) {
+  if (line.kind === 'sharp') return `lowest ${line.mg} mg`;
+  if (line.kind === 'asleep') return `${line.mg} mg at ${timeFor(customer, customer.asleepBy)}`;
+  const words = NOTE_DETAILS[customer.note];
+  if (line.met) return words.met;
+  return served ? words.missedServed : words.missed;
+}
+
+export function headline({ customer, face, verdict }) {
+  const name = customer.name.toUpperCase();
+  if (face === 'happy') return `${name} IS HAPPY`;
+  if (verdict.jitters) return `${name} HAS THE JITTERS`;
+  if (face === 'sleepy') return `${name} DOZED OFF`;
+  if (face === 'wired') return `${name} CAN'T SLEEP`;
+  return `NOT WHAT ${name} ORDERED`;
+}
+
+// Why the forecast was off, for a wrong body type pick. `woreOffAt` is hours after serving, or null.
+export function bodyReason({ customer, verdict }, woreOffAt) {
+  const { name, body } = customer;
+  if (body === 'fast') {
+    const effect = woreOffAt === null
+      ? 'The real curve fell sooner than the forecast.'
+      : `It wore off by ${timeFor(customer, woreOffAt)}.`;
+    return `${name} burns caffeine fast. ${effect}`;
+  }
+  if (body === 'slow') {
+    const asleep = verdict.lines.find((line) => line.kind === 'asleep');
+    const effect = asleep && !asleep.met
+      ? `There was still ${orderDetail(asleep, customer, true)}.`
+      : 'The real curve stayed higher than the forecast.';
+    return `${name} clears caffeine slowly. ${effect}`;
+  }
+  return `${name} is an average person. The real curve did not match the forecast.`;
+}
