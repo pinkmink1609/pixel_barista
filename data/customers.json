@@ -1,0 +1,63 @@
+[
+  {
+    "id": "rosa", "name": "Rosa", "role": "retiree",
+    "arrivesHour": 19,
+    "says": "Something cozy for my book, dear. I'm in bed by 10.",
+    "sharp": null,
+    "asleepBy": 3,
+    "note": null,
+    "body": "average",
+    "freeDumps": true
+  },
+  {
+    "id": "mia", "name": "Mia", "role": "student",
+    "arrivesHour": 20,
+    "says": "Exam at 8 AM. Keep me sharp until 1 AM, but I have to be asleep by 6.",
+    "sharp": { "from": 1, "to": 5 },
+    "asleepBy": 10,
+    "note": null,
+    "body": "average",
+    "freeDumps": false
+  },
+  {
+    "id": "tom", "name": "Tom", "role": "night driver",
+    "arrivesHour": 21,
+    "says": "Long haul tonight. Eyes open until 5 AM, then I sleep at the depot by 9:30.",
+    "sharp": { "from": 1, "to": 8 },
+    "asleepBy": 12.5,
+    "note": null,
+    "body": "average",
+    "freeDumps": false
+  },
+  {
+    "id": "dev", "name": "Dev", "role": "night coder",
+    "arrivesHour": 22,
+    "says": "Shipping tonight, I need to focus until 4. Go easy though, too much and my hands shake. Iced, please.",
+    "sharp": { "from": 1, "to": 6 },
+    "asleepBy": null,
+    "note": "ICED",
+    "jitterMg": 120,
+    "body": "average",
+    "freeDumps": false
+  },
+  {
+    "id": "sam", "name": "Sam", "role": "streamer",
+    "arrivesHour": 23,
+    "says": "Stream runs till 4. Coffee never lasts on me, I burn right through it. And no coffee taste, please.",
+    "sharp": { "from": 1, "to": 5 },
+    "asleepBy": null,
+    "note": "NO COFFEE",
+    "body": "fast",
+    "freeDumps": false
+  },
+  {
+    "id": "nora", "name": "Nora", "role": "nurse",
+    "arrivesHour": 24,
+    "says": "Six more hours on the ward. Something hot. Careful though: my lunchtime coffee is still with me at midnight. I need to be asleep by 2 PM.",
+    "sharp": { "from": 1, "to": 6 },
+    "asleepBy": 14,
+    "note": "HOT",
+    "body": "slow",
+    "freeDumps": false
+  }
+]

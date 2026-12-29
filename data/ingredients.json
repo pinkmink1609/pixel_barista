@@ -1,0 +1,10 @@
+[
+  { "id": "espresso", "name": "Espresso", "mg": 64, "speed": "fast", "tags": ["coffee"], "label": "64 mg" },
+  { "id": "coldbrew", "name": "Cold Brew", "mg": 100, "speed": "slow", "tags": ["coffee", "cold"], "label": "100 · slow" },
+  { "id": "tea", "name": "Black Tea", "mg": 40, "speed": "fast", "tags": [], "label": "40 mg" },
+  { "id": "matcha", "name": "Matcha", "mg": 60, "speed": "slow", "tags": [], "label": "60 · slow" },
+  { "id": "decaf", "name": "Decaf", "mg": 3, "speed": "fast", "tags": ["coffee"], "label": "3 mg" },
+  { "id": "milk", "name": "Milk", "mg": 0, "speed": null, "tags": ["milk"], "label": "slows" },
+  { "id": "cocoa", "name": "Cocoa", "mg": 10, "speed": "fast", "tags": [], "label": "10 mg" },
+  { "id": "ice", "name": "Ice", "mg": 0, "speed": null, "tags": ["cold", "ice"], "label": "iced" }
+]

@@ -1,0 +1,17 @@
+{
+  "tickMinutes": 15,
+  "hours": 24,
+  "sharpMg": 60,
+  "sleepMg": 35,
+  "jitterMg": 200,
+  "ka": { "fast": 4, "slow": 1 },
+  "halfLifeHours": { "fast": 3, "average": 5, "slow": 8 },
+  "cupSize": 5,
+  "tip": { "perLine": 10, "allMetBonus": 10, "dumpCost": 5 },
+  "ranks": [
+    { "minHappy": 6, "name": "Night Shift Legend" },
+    { "minHappy": 4, "name": "Solid Barista" },
+    { "minHappy": 2, "name": "Trainee" },
+    { "minHappy": 0, "name": "Decaf Disaster" }
+  ]
+}
