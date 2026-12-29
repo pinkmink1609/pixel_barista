@@ -39,6 +39,9 @@ const NOTE_DETAILS = {
   'NO COFFEE': { met: 'no coffee taste', missed: 'tastes of coffee', missedServed: 'tasted of coffee' },
 };
 
+// Fast is the normal case, so only the slow ones say it.
+const SPEED_WORDS = { slow: 'slow', slower: 'slower' };
+
 const DISCLAIMER = 'A just-for-fun simulation, not health advice.';
 
 export const strings = {
@@ -92,7 +95,10 @@ export const strings = {
     ingredient: (name, count) => (count > 1 ? `${name} x${count}` : name),
     totalMg: (mg) => `${mg} mg caffeine`,
     cupFull: 'The cup is full',
-    milkNote: 'Milk: everything kicks in slower',
+    cupNotes: {
+      milk: 'Milk: everything kicks in slower',
+      iceOnly: 'Ice alone is not a drink',
+    },
     dump: (cost) => `DUMP -$${cost}`,
     dumpFree: 'DUMP · FREE',
     serve: 'SERVE',
@@ -116,11 +122,12 @@ export const strings = {
     met: 'met',
     missed: 'missed',
     notChecked: 'not checked yet',
-    jitters: (peak) => `JITTERS: peaks at ${peak} mg`,
+    jitters: (peak, max) => `JITTERS: peaks at ${peak} mg · max ${max}`,
   },
 
   result: {
     tip: (amount) => `TIP $${amount}`,
+    dumps: (count, cost) => `${count} ${count === 1 ? 'dump' : 'dumps'}: -$${cost}`,
     faces: { happy: 'happy', wired: 'wired', sleepy: 'sleepy', neutral: 'neutral' },
     bodyType: { fast: 'Body type: fast burner', average: 'Body type: average', slow: 'Body type: slow burner' },
     next: 'NEXT',
@@ -154,9 +161,22 @@ export function orderLabel(line, customer) {
   return customer.note;
 }
 
+// Under the ingredient's name on the shelf: "64 mg", "100 · slow", or its own words.
+export function shelfLabel({ label, mg, speed }) {
+  if (label) return label;
+  return SPEED_WORDS[speed] ? `${mg} · ${SPEED_WORDS[speed]}` : `${mg} mg`;
+}
+
+// A met line stays short. A missed one says which way it is off, when, and what it needs.
 export function orderDetail(line, customer, served) {
-  if (line.kind === 'sharp') return `lowest ${line.mg} mg`;
-  if (line.kind === 'asleep') return `${line.mg} mg at ${timeFor(customer, customer.asleepBy)}`;
+  const { kind, met, mg, at, limit } = line;
+  if (kind === 'sharp') {
+    return met ? `lowest ${mg} mg` : `too little: ${mg} mg at ${timeFor(customer, at)} · needs ${limit} or more`;
+  }
+  if (kind === 'asleep') {
+    const amount = `${mg} mg at ${timeFor(customer, at)}`;
+    return met ? amount : `too much: ${amount} · needs ${limit} or less`;
+  }
   const words = NOTE_DETAILS[customer.note];
   if (line.met) return words.met;
   return served ? words.missedServed : words.missed;
@@ -171,21 +191,22 @@ export function headline({ customer, face, verdict }) {
   return `NOT WHAT ${name} ORDERED`;
 }
 
-// Why the forecast was off, for a wrong body type pick. `woreOffAt` is hours after serving, or null.
+// Why the forecast was off, for a wrong body type pick. Has to fit on one line next to NEXT.
+// `woreOffAt` is hours after serving, or null.
 export function bodyReason({ customer, verdict }, woreOffAt) {
   const { name, body } = customer;
   if (body === 'fast') {
     const effect = woreOffAt === null
-      ? 'The real curve fell sooner than the forecast.'
+      ? 'It wore off sooner than forecast.'
       : `It wore off by ${timeFor(customer, woreOffAt)}.`;
     return `${name} burns caffeine fast. ${effect}`;
   }
   if (body === 'slow') {
     const asleep = verdict.lines.find((line) => line.kind === 'asleep');
     const effect = asleep && !asleep.met
-      ? `There was still ${orderDetail(asleep, customer, true)}.`
-      : 'The real curve stayed higher than the forecast.';
+      ? `There was still ${asleep.mg} mg at ${timeFor(customer, asleep.at)}.`
+      : 'It stayed higher than forecast.';
     return `${name} clears caffeine slowly. ${effect}`;
   }
-  return `${name} is an average person. The real curve did not match the forecast.`;
+  return `${name} is an average person. The forecast was off.`;
 }

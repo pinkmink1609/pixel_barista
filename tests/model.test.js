@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import rules from '../data/rules.json' with { type: 'json' };
 import ingredients from '../data/ingredients.json' with { type: 'json' };
 import customers from '../data/customers.json' with { type: 'json' };
-import { canServe, curve, face, judge, roundHalfUp, tip } from '../src/model.js';
+import { brokenTicks, canServe, curve, dumpCost, face, judge, roundHalfUp, tip } from '../src/model.js';
 
 const data = { rules, ingredients };
 const byId = Object.fromEntries(customers.map((customer) => [customer.id, customer]));
@@ -124,19 +124,19 @@ for (const [id, counts] of Object.entries(SIMPLE_WINS)) {
 test('tempting cup that loses: rosa, 44 mg at bedtime', () => {
   const verdict = judgeReal({ espresso: 1 }, byId.rosa);
   assert.equal(verdict.happy, false);
-  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 44 });
+  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 44, at: 3, limit: 35 });
 });
 
 test('tempting cup that loses: mia, 50 mg at 6 AM', () => {
   const verdict = judgeReal({ espresso: 3 }, byId.mia);
   assert.equal(verdict.happy, false);
-  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 50 });
+  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 50, at: 10, limit: 35 });
 });
 
 test('tempting cup that loses: tom, 41 mg at 9:30 AM', () => {
   const verdict = judgeReal({ coldbrew: 2 }, byId.tom);
   assert.equal(verdict.happy, false);
-  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 41 });
+  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 41, at: 12.5, limit: 35 });
 });
 
 test('tempting cup that loses: dev, peaks at 170, over his own line', () => {
@@ -150,14 +150,14 @@ test('tempting cup that loses: sam, fine on average, gone by 4 AM for him', () =
   assert.equal(judge(cup({ matcha: 2 }), byId.sam, 'average', data).happy, true);
   const verdict = judgeReal({ matcha: 2 }, byId.sam);
   assert.equal(verdict.happy, false);
-  assert.deepEqual(lineOf(verdict, 'sharp'), { kind: 'sharp', met: false, mg: 48 });
+  assert.deepEqual(lineOf(verdict, 'sharp'), { kind: 'sharp', met: false, mg: 48, at: 5, limit: 60 });
 });
 
 test('tempting cup that loses: nora, fine on average, 58 mg at 2 PM for her', () => {
   assert.equal(judge(cup({ espresso: 3 }), byId.nora, 'average', data).happy, true);
   const verdict = judgeReal({ espresso: 3 }, byId.nora);
   assert.equal(verdict.happy, false);
-  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 58 });
+  assert.deepEqual(lineOf(verdict, 'asleep'), { kind: 'asleep', met: false, mg: 58, at: 14, limit: 35 });
 });
 
 test('the curve has 97 whole numbers and starts at 0', () => {
@@ -195,10 +195,46 @@ test('milk changes the curve of every ingredient that has caffeine', () => {
 test('order lines come in the order sharp, asleep, note, with the number to show', () => {
   const verdict = judgeReal({ espresso: 1, tea: 1 }, byId.nora);
   assert.deepEqual(verdict.lines, [
-    { kind: 'sharp', met: true, mg: 63 },
-    { kind: 'asleep', met: true, mg: 32 },
-    { kind: 'note', met: true, mg: null },
+    { kind: 'sharp', met: true, mg: 63, at: 6, limit: 60 },
+    { kind: 'asleep', met: true, mg: 32, at: 14, limit: 35 },
+    { kind: 'note', met: true },
   ]);
+  assert.equal(verdict.jitterMg, 200);
+  assert.equal(judgeReal({ tea: 1 }, byId.dev).jitterMg, 120, 'his own line');
+});
+
+test('each line says when its number happens', () => {
+  const at = (counts, customer, kind) => lineOf(judgeReal(counts, customer), kind).at;
+  // 7 mg shows for several ticks in a row. The last one is the end of the stretch.
+  const weak = judgeReal({ cocoa: 2 }, byId.tom);
+  assert.equal(weak.curve[31], weak.curve[32]);
+  assert.deepEqual(lineOf(weak, 'sharp'), { kind: 'sharp', met: false, mg: 7, at: 8, limit: 60 });
+  assert.equal(at({ coldbrew: 1, matcha: 1, milk: 1, ice: 1 }, byId.dev, 'sharp'), 1, 'still rising: the start');
+  // With milk the peak can come after Rosa's bedtime.
+  assert.deepEqual(lineOf(judgeReal({ matcha: 1, milk: 1 }, byId.rosa), 'asleep'),
+    { kind: 'asleep', met: false, mg: 37, at: 3.25, limit: 35 });
+});
+
+test('broken ticks are the parts of the curve that miss the order', () => {
+  const brokenHours = (counts, customer) => {
+    const broken = brokenTicks(judgeReal(counts, customer).curve, customer, rules);
+    assert.equal(broken.length, 97);
+    return broken.flatMap((isBroken, tick) => (isBroken ? [tick / 4] : []));
+  };
+  assert.deepEqual(brokenHours({ espresso: 2 }, byId.mia), [], 'a cup that wins has none');
+
+  const sam = brokenHours({ matcha: 2 }, byId.sam);
+  assert.deepEqual([sam[0], sam.at(-1)], [4, 5], 'under the sharp line, only inside the stretch');
+
+  const mia = judgeReal({ espresso: 3 }, byId.mia).curve;
+  const late = brokenHours({ espresso: 3 }, byId.mia);
+  assert.equal(late[0], 10, 'over the sleep line, from bedtime on');
+  assert.equal(late.at(-1), mia.findLastIndex((mg) => mg > 35) / 4);
+
+  const jitters = brokenHours({ espresso: 3, ice: 1 }, byId.dev);
+  assert.ok(jitters.length > 0);
+  const dev = judgeReal({ espresso: 3, ice: 1 }, byId.dev).curve;
+  assert.ok(jitters.every((hours) => dev[hours * 4] > 120), 'over his own jitter line');
 });
 
 test('sharp counts the first tick of the stretch too', () => {
@@ -258,6 +294,16 @@ test('tips: dumps cost $5 each and stop at $0', () => {
   assert.equal(tip(win, byId.mia, 1, data), 25);
   assert.equal(tip(win, byId.mia, 6, data), 0);
   assert.equal(tip(win, byId.mia, 7, data), 0);
+});
+
+test('what the dumps took: nothing when free, on jitters, or with no tip to take from', () => {
+  const cost = (counts, customer, dumps) => dumpCost(judgeReal(counts, customer), customer, dumps, data);
+  assert.equal(cost({ espresso: 2 }, byId.mia, 0), 0);
+  assert.equal(cost({ espresso: 2 }, byId.mia, 1), 5);
+  assert.equal(cost({ espresso: 2 }, byId.mia, 2), 10);
+  assert.equal(cost({ tea: 1 }, byId.rosa, 2), 0, 'free for Rosa');
+  assert.equal(cost({ espresso: 4 }, byId.mia, 2), 0, 'jitters');
+  assert.equal(cost({ espresso: 1 }, byId.dev, 2), 0, 'no line met');
 });
 
 test("tips: Rosa's dumps are free", () => {

@@ -2,7 +2,7 @@
 // `data` is { rules, ingredients, customers }, straight from data/*.json.
 // Every move changes the shift in place and returns false when it did nothing.
 
-import { canServe as isDrink, face, judge, tip } from './model.js';
+import { canServe as isDrink, dumpCost, face, judge, tip } from './model.js';
 
 // phase: 'mixing' until the cup is served, then 'served', and 'over' after the last customer.
 const newTurn = (index) => ({ index, phase: 'mixing', cup: [], body: 'average', dumps: 0 });
@@ -29,6 +29,14 @@ export function canSwitchBody(shift) {
 
 export function canServe(shift) {
   return shift.phase === 'mixing' && isDrink(shift.cup, shift.data);
+}
+
+// The one thing worth saying about what is in the cup: 'iceOnly', 'milk' or null.
+export function cupNote(shift) {
+  const { cup, data } = shift;
+  if (cup.length > 0 && !isDrink(cup, data)) return 'iceOnly';
+  const hasMilk = cup.some((id) => data.ingredients.find((item) => item.id === id).tags.includes('milk'));
+  return hasMilk ? 'milk' : null;
 }
 
 export function pour(shift, ingredientId) {
@@ -70,6 +78,7 @@ export function serve(shift) {
     verdict,
     face: face(verdict),
     tip: tip(verdict, customer, dumps, data),
+    dumpCost: dumpCost(verdict, customer, dumps, data),
     square: squareFor(verdict),
   });
   shift.phase = 'served';

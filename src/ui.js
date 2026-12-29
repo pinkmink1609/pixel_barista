@@ -1,17 +1,21 @@
 // Screens and clicks. Every change redraws the whole screen from the shift, so what the
 // player sees can never drift from what game.js knows.
 
-import { track } from './analytics.js';
+import { track, trackReplay, trackShiftStart } from './analytics.js';
 import { createChart } from './chart.js';
 import {
-  canDump, canPour, canServe, canSwitchBody, currentCustomer, dump, forecast,
+  canDump, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump, forecast,
   nextCustomer, pour, serve, startShift, summary, switchBody,
 } from './game.js';
 import { woreOffAt } from './model.js';
 import { copyText, shareText } from './share.js';
-import { bodyReason, formatClock, headline, orderDetail, orderLabel, strings } from './strings.js';
+import { bodyReason, formatClock, headline, orderDetail, orderLabel, shelfLabel, strings } from './strings.js';
 
 const RETURNING_KEY = 'pixel-barista-returning';
+
+const MARGIN = 16; // around the frame, same as the body padding in style.css
+const MIN_ZOOM = 0.75;
+const MAX_ZOOM = 2;
 
 const root = document.getElementById('game');
 let data = null;
@@ -44,6 +48,19 @@ function render() {
   if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
 }
 
+// Makes the frame as large as the window allows. Font sizes and the layout never change.
+function fitFrame() {
+  root.style.zoom = 1;
+  const { offsetWidth, offsetHeight } = root;
+  if (offsetWidth === 0) return; // hidden behind the narrow-window notice
+  const fit = Math.min(
+    (window.innerWidth - 2 * MARGIN) / offsetWidth,
+    (window.innerHeight - 2 * MARGIN) / offsetHeight,
+  );
+  // Rounded down, so a part of a pixel never brings up a scroll bar.
+  root.style.zoom = Math.floor(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, fit)) * 1000) / 1000;
+}
+
 function show(nextScreen) {
   screen = nextScreen;
   render();
@@ -67,7 +84,7 @@ function rememberPlayer() {
 // ---------- moves ----------
 
 function onStart() {
-  track('shift_start');
+  trackShiftStart();
   shiftStartTracked = true;
   if (isReturning()) beginShift();
   else show(howToScreen);
@@ -77,7 +94,7 @@ function onHowToClosed(skipped) {
   rememberPlayer();
   track('howto_done', { skipped });
   // How to play was opened from Title, so no Start click has been counted yet.
-  if (!shiftStartTracked) track('shift_start');
+  if (!shiftStartTracked) trackShiftStart();
   beginShift();
 }
 
@@ -146,7 +163,7 @@ async function onCopy() {
 }
 
 function onPlayAgain() {
-  track('replay');
+  trackReplay();
   beginShift();
 }
 
@@ -234,7 +251,7 @@ function scene() {
 function forecastPanel() {
   const customer = currentCustomer(shift);
   const verdict = forecast(shift);
-  const isEmpty = shift.cup.length === 0;
+  const checked = canServe(shift);
   const switchIsNew = shift.index + 1 === data.rules.bodySwitchFromCustomer;
   const noteIsNew = customer === data.customers.find((other) => other.note);
   return h('section', { class: 'panel' },
@@ -242,10 +259,10 @@ function forecastPanel() {
       h('h2', null, strings.play.forecast),
       canSwitchBody(shift) ? bodySwitch() : h('span', null, strings.play.averagePerson)),
     switchIsNew ? h('p', { class: 'hint' }, strings.play.bodyHint(customer.name)) : null,
-    createChart({ customer, rules: data.rules, amounts: verdict.curve }),
+    createChart({ customer, rules: data.rules, amounts: verdict.curve, checked }),
     legend(customer, strings.chart.curve),
     h('h2', null, strings.play.order),
-    orderList(verdict, customer, { checked: !isEmpty, served: false }),
+    orderList(verdict, customer, { checked, served: false }),
     noteIsNew ? h('p', { class: 'hint' }, strings.play.noteHint) : null);
 }
 
@@ -269,7 +286,7 @@ function legend(customer, curveName, forecastName = null) {
     forecastName ? item('green', forecastName) : null);
 }
 
-function orderList(verdict, customer, { checked, served }) {
+function orderList(verdict, customer, { checked, served, dumps = null }) {
   const rows = verdict.lines.map((line) => {
     const state = !checked ? 'notChecked' : line.met ? 'met' : 'missed';
     return h('li', { class: state },
@@ -278,9 +295,9 @@ function orderList(verdict, customer, { checked, served }) {
       h('span', { class: 'detail' }, checked ? orderDetail(line, customer, served) : ''));
   });
   const warning = verdict.jitters
-    ? h('li', { class: 'jitters' }, strings.order.jitters(verdict.peak))
+    ? h('li', { class: 'jitters' }, strings.order.jitters(verdict.peak, verdict.jitterMg))
     : null;
-  return h('ul', { class: 'order' }, rows, warning);
+  return h('ul', { class: 'order' }, rows, warning, dumps && h('li', { class: 'dumps' }, dumps));
 }
 
 function resultPanel() {
@@ -300,7 +317,11 @@ function resultPanel() {
     pickedWrong
       ? legend(customer, strings.chart.realCurve, strings.chart.forecastCurve)
       : legend(customer, strings.chart.curve),
-    orderList(verdict, customer, { checked: true, served: true }),
+    orderList(verdict, customer, {
+      checked: true,
+      served: true,
+      dumps: result.dumpCost > 0 ? strings.result.dumps(result.dumps, result.dumpCost) : null,
+    }),
     h('div', { class: 'result-foot' },
       h('div', null,
         h('p', null, strings.result.bodyType[customer.body]),
@@ -316,10 +337,10 @@ function ingredient(id) {
 
 function shelf() {
   const disabled = !canPour(shift);
-  return h('div', { class: 'shelf' }, data.ingredients.map(({ id, name, label }) =>
-    h('button', { id: `pour-${id}`, class: 'ingredient', type: 'button', disabled, onclick: () => onPour(id) },
-      h('b', null, name),
-      h('small', null, label))));
+  return h('div', { class: 'shelf' }, data.ingredients.map((item) =>
+    h('button', { id: `pour-${item.id}`, class: 'ingredient', type: 'button', disabled, onclick: () => onPour(item.id) },
+      h('b', null, item.name),
+      h('small', null, shelfLabel(item)))));
 }
 
 function cupPanel() {
@@ -328,7 +349,7 @@ function cupPanel() {
   const counts = new Map();
   for (const id of cup) counts.set(id, (counts.get(id) ?? 0) + 1);
   const contents = [...counts].map(([id, count]) => strings.play.ingredient(ingredient(id).name, count));
-  const hasMilk = cup.some((id) => ingredient(id).tags.includes('milk'));
+  const note = cupNote(shift);
   const totalMg = cup.reduce((sum, id) => sum + ingredient(id).mg, 0);
   const dumpText = currentCustomer(shift).freeDumps ? strings.play.dumpFree : strings.play.dump(tip.dumpCost);
 
@@ -336,7 +357,7 @@ function cupPanel() {
     h('div', { class: 'cup-panel' },
       h('b', null, strings.play.inTheCup(cup.length, cupSize)),
       h('p', { class: 'contents' }, contents.join(' · ') || strings.play.emptyCup),
-      h('p', { class: 'cup-note' }, hasMilk ? strings.play.milkNote : ''),
+      h('p', { class: 'cup-note' }, note ? strings.play.cupNotes[note] : ''),
       h('p', { class: 'total' },
         h('span', null, strings.play.totalMg(totalMg)),
         cup.length === cupSize ? h('span', { class: 'cup-full' }, strings.play.cupFull) : null)),
@@ -381,7 +402,10 @@ function buildNotice() {
   document.getElementById('notice').append(
     h('h1', null, strings.notice.title),
     h('p', null, strings.notice.body),
-    button('continue-anyway', strings.notice.button, () => document.body.classList.add('narrow-ok'), { primary: true }));
+    button('continue-anyway', strings.notice.button, () => {
+      document.body.classList.add('narrow-ok');
+      fitFrame();
+    }, { primary: true }));
 }
 
 async function loadJson(name) {
@@ -400,3 +424,8 @@ try {
   console.error(error);
   root.append(h('p', { class: 'load-error' }, strings.loadError));
 }
+
+fitFrame();
+window.addEventListener('resize', fitFrame);
+// The frame can be a little taller until the pixel fonts are in.
+document.fonts.ready.then(fitFrame);

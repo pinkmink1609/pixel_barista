@@ -5,7 +5,7 @@ import rules from '../data/rules.json' with { type: 'json' };
 import ingredients from '../data/ingredients.json' with { type: 'json' };
 import customers from '../data/customers.json' with { type: 'json' };
 import {
-  canDump, canPour, canServe, canSwitchBody, currentCustomer, dump, forecast,
+  canDump, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump, forecast,
   nextCustomer, pour, serve, startShift, summary, switchBody,
 } from '../src/game.js';
 
@@ -109,6 +109,27 @@ test('serve is ignored for an empty cup and for a cup of only ice', () => {
   assert.equal(shift.results.length, 0);
   pour(shift, 'tea');
   assert.equal(canServe(shift), true);
+});
+
+test('the cup note: ice alone, milk, or nothing', () => {
+  const noteFor = (...cup) => {
+    const shift = startShift(data);
+    pourAll(shift, cup);
+    return cupNote(shift);
+  };
+  assert.equal(noteFor(), null);
+  assert.equal(noteFor('tea'), null);
+  assert.equal(noteFor('ice', 'ice'), 'iceOnly');
+  assert.equal(noteFor('ice', 'tea'), null);
+  assert.equal(noteFor('ice', 'milk'), 'milk');
+});
+
+test('the result keeps what the dumps cost', () => {
+  const shift = shiftAt('mia');
+  pour(shift, 'tea');
+  dump(shift);
+  const result = serveCup(shift, WINNING_CUPS.mia);
+  assert.deepEqual([result.dumps, result.dumpCost, result.tip], [1, 5, 25]);
 });
 
 test('the body type switch works only from customer 5 on', () => {

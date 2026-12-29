@@ -1,5 +1,6 @@
 // The 24-hour caffeine chart: a pixel canvas, with HTML labels around it so the text stays sharp.
 
+import { brokenTicks } from './model.js';
 import { formatAxis, strings } from './strings.js';
 
 // Fixed, so hills can be compared from pour to pour. A higher curve runs off the top.
@@ -12,8 +13,9 @@ const HOURS_PER_LABEL = 4;
 // Rounds down, so 59 mg is drawn under the 60 line and 36 mg over the 35 line.
 const yOf = (mg) => PLOT_HEIGHT - 1 - Math.floor((mg * PLOT_HEIGHT) / MAX_MG);
 
-// `amounts` is the main curve. `forecast` is a second, dimmer one, or null.
-export function createChart({ customer, rules, amounts, forecast = null }) {
+// `amounts` is the main curve, red where it breaks the order unless `checked` is false.
+// `forecast` is a second, dimmer curve, or null.
+export function createChart({ customer, rules, amounts, checked = true, forecast = null }) {
   const levels = [
     { mg: customer.jitterMg ?? rules.jitterMg, name: strings.chart.jitters, color: 'red' },
     { mg: rules.sharpMg, name: strings.chart.sharp, color: 'amber' },
@@ -25,7 +27,8 @@ export function createChart({ customer, rules, amounts, forecast = null }) {
   canvas.height = PLOT_HEIGHT + 1;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', strings.chart.label);
-  paint(canvas, { customer, rules, amounts, forecast, levels });
+  const broken = checked ? brokenTicks(amounts, customer, rules) : [];
+  paint(canvas, { customer, rules, amounts, broken, forecast, levels });
 
   const chart = document.createElement('div');
   chart.className = 'chart';
@@ -52,7 +55,7 @@ function label(kind, color, text, position) {
   return span;
 }
 
-function paint(canvas, { customer, rules, amounts, forecast, levels }) {
+function paint(canvas, { customer, rules, amounts, broken, forecast, levels }) {
   const ctx = canvas.getContext('2d');
   const palette = getComputedStyle(document.documentElement);
   const fill = (color, x, y, w, h) => {
@@ -89,18 +92,18 @@ function paint(canvas, { customer, rules, amounts, forecast, levels }) {
     for (let x = 0; x < width; x += 4) fill(color, x, yOf(mg), 2, 1);
   }
 
-  const curve = (color, points, thickness) => {
+  const curve = (points, thickness, colorAt) => {
     let previous = yOf(points[0]);
     points.forEach((mg, tick) => {
       const y = yOf(mg);
       const top = Math.min(y, previous);
       const bottom = Math.max(y, previous);
       // One flat step per tick, plus the riser that joins it to the step before.
-      fill(color, tick * TICK_WIDTH, top, 1, bottom - top + thickness);
-      fill(color, tick * TICK_WIDTH, y, TICK_WIDTH, thickness);
+      fill(colorAt(tick), tick * TICK_WIDTH, top, 1, bottom - top + thickness);
+      fill(colorAt(tick), tick * TICK_WIDTH, y, TICK_WIDTH, thickness);
       previous = y;
     });
   };
-  if (forecast) curve('green', forecast, 1);
-  curve('mint', amounts, 2);
+  if (forecast) curve(forecast, 1, () => 'green');
+  curve(amounts, 2, (tick) => (broken[tick] ? 'red' : 'mint'));
 }

@@ -5,7 +5,9 @@ import rules from '../data/rules.json' with { type: 'json' };
 import ingredients from '../data/ingredients.json' with { type: 'json' };
 import customers from '../data/customers.json' with { type: 'json' };
 import { face, judge, woreOffAt } from '../src/model.js';
-import { bodyReason, formatAxis, formatClock, formatTime, headline, orderDetail, orderLabel } from '../src/strings.js';
+import {
+  bodyReason, formatAxis, formatClock, formatTime, headline, orderDetail, orderLabel, shelfLabel, strings,
+} from '../src/strings.js';
 
 const data = { rules, ingredients };
 const byId = Object.fromEntries(customers.map((customer) => [customer.id, customer]));
@@ -62,6 +64,36 @@ test('the number behind each line', () => {
   assert.equal(details('dev', ['coldbrew'], true)[1], 'no ice');
 });
 
+test('a missed line says which way it is off, when, and what it needs', () => {
+  const details = (id, cup) => {
+    const { customer, verdict } = resultFor(id, cup);
+    return verdict.lines.map((line) => orderDetail(line, customer, false));
+  };
+  assert.equal(details('tom', ['cocoa', 'cocoa'])[0], 'too little: 7 mg at 5 AM · needs 60 or more');
+  assert.deepEqual(details('sam', ['matcha', 'matcha']),
+    ['too little: 48 mg at 4 AM · needs 60 or more', 'no coffee taste']);
+  assert.deepEqual(details('mia', Array(3).fill('espresso')),
+    ['lowest 99 mg', 'too much: 50 mg at 6 AM · needs 35 or less']);
+  assert.deepEqual(details('rosa', ['matcha', 'milk']), ['too much: 37 mg at 10:15 PM · needs 35 or less']);
+});
+
+test('the jitter row shows the line of this customer', () => {
+  const row = ({ verdict }) => strings.order.jitters(verdict.peak, verdict.jitterMg);
+  assert.equal(row(resultFor('tom', Array(4).fill('espresso'))), 'JITTERS: peaks at 226 mg · max 200');
+  assert.equal(row(resultFor('dev', ['espresso', 'espresso', 'espresso', 'ice'])), 'JITTERS: peaks at 170 mg · max 120');
+});
+
+test('the dump line', () => {
+  assert.equal(strings.result.dumps(1, 5), '1 dump: -$5');
+  assert.equal(strings.result.dumps(2, 10), '2 dumps: -$10');
+});
+
+test('shelf labels follow mg and speed', () => {
+  assert.deepEqual(ingredients.map(shelfLabel),
+    ['64 mg', '100 · slow', '40 mg', '60 · slow', '3 mg', 'slows all', '10 mg', 'iced']);
+  assert.equal(shelfLabel({ mg: 70, speed: 'slow' }), '70 · slow');
+});
+
 test('headlines match the face', () => {
   const headlineFor = (id, cup) => headline(resultFor(id, cup));
   assert.equal(headlineFor('mia', ['espresso', 'espresso']), 'MIA IS HAPPY');
@@ -74,11 +106,11 @@ test('headlines match the face', () => {
 test('the reason line after a wrong body type pick', () => {
   assert.equal(reasonFor('sam', ['matcha', 'matcha']), 'Sam burns caffeine fast. It wore off by 3 AM.');
   assert.equal(reasonFor('sam', Array(3).fill('matcha')),
-    'Sam burns caffeine fast. The real curve fell sooner than the forecast.');
+    'Sam burns caffeine fast. It wore off sooner than forecast.');
   assert.equal(reasonFor('sam', ['tea']),
-    'Sam burns caffeine fast. The real curve fell sooner than the forecast.', 'never sharp, so nothing wore off');
+    'Sam burns caffeine fast. It wore off sooner than forecast.', 'never sharp, so nothing wore off');
   assert.equal(reasonFor('nora', Array(3).fill('espresso')),
     'Nora clears caffeine slowly. There was still 58 mg at 2 PM.');
   assert.equal(reasonFor('nora', ['espresso', 'tea']),
-    'Nora clears caffeine slowly. The real curve stayed higher than the forecast.');
+    'Nora clears caffeine slowly. It stayed higher than forecast.');
 });

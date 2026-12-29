@@ -44,44 +44,74 @@ export function curve(cup, body, data) {
   return amounts;
 }
 
+const jitterLine = (customer, rules) => customer.jitterMg ?? rules.jitterMg;
+
 // Checks one cup against one customer. Used twice in the game: with the body type the
 // player picked for the forecast, and with the customer's real one for the result.
+// Each line carries the amount that decided it, `at` (hours after serving) and the `limit`.
 export function judge(cup, customer, body, data) {
   const { rules } = data;
   const amounts = curve(cup, body, data);
   const tickAt = (hours) => (hours * 60) / rules.tickMinutes;
+  const hoursAt = (tick) => (tick * rules.tickMinutes) / 60;
   const lines = [];
 
+  // Rounding makes neighbours equal. Of the lowest ticks take the last and of the highest the
+  // first, so a falling curve gives the end of the sharp stretch and bedtime itself.
   if (customer.sharp) {
-    const { from, to } = customer.sharp;
-    const lowest = Math.min(...amounts.slice(tickAt(from), tickAt(to) + 1));
-    lines.push({ kind: 'sharp', met: lowest >= rules.sharpMg, mg: lowest });
+    const end = tickAt(customer.sharp.to) + 1;
+    const stretch = amounts.slice(tickAt(customer.sharp.from), end);
+    const mg = Math.min(...stretch);
+    const at = hoursAt(tickAt(customer.sharp.from) + stretch.lastIndexOf(mg));
+    lines.push({ kind: 'sharp', met: mg >= rules.sharpMg, mg, at, limit: rules.sharpMg });
   }
   if (customer.asleepBy !== null) {
-    const highest = Math.max(...amounts.slice(tickAt(customer.asleepBy)));
-    lines.push({ kind: 'asleep', met: highest <= rules.sleepMg, mg: highest });
+    const night = amounts.slice(tickAt(customer.asleepBy));
+    const mg = Math.max(...night);
+    const at = hoursAt(tickAt(customer.asleepBy) + night.indexOf(mg));
+    lines.push({ kind: 'asleep', met: mg <= rules.sleepMg, mg, at, limit: rules.sleepMg });
   }
   if (customer.note) {
-    lines.push({ kind: 'note', met: NOTE_CHECKS[customer.note](tagsIn(cup, data)), mg: null });
+    lines.push({ kind: 'note', met: NOTE_CHECKS[customer.note](tagsIn(cup, data)) });
   }
 
   const peak = Math.max(...amounts);
-  const jitters = peak > (customer.jitterMg ?? rules.jitterMg);
+  const jitterMg = jitterLine(customer, rules);
+  const jitters = peak > jitterMg;
   const happy = !jitters && lines.every((line) => line.met);
-  return { curve: amounts, peak, lines, jitters, happy };
+  return { curve: amounts, peak, jitterMg, lines, jitters, happy };
+}
+
+// One true or false per tick: is this the part of the curve that breaks the order?
+export function brokenTicks(amounts, customer, rules) {
+  const { sharp, asleepBy } = customer;
+  return amounts.map((mg, tick) => {
+    const hours = (tick * rules.tickMinutes) / 60;
+    const notSharp = sharp && hours >= sharp.from && hours <= sharp.to && mg < rules.sharpMg;
+    const notAsleep = asleepBy !== null && hours >= asleepBy && mg > rules.sleepMg;
+    return Boolean(notSharp || notAsleep || mg > jitterLine(customer, rules));
+  });
 }
 
 export function canServe(cup, data) {
   return itemsIn(cup, data).some((item) => !item.tags.includes('ice'));
 }
 
-export function tip(verdict, customer, dumps, data) {
+function earned(verdict, data) {
   if (verdict.jitters) return 0;
-  const { perLine, allMetBonus, dumpCost } = data.rules.tip;
-  const earned = verdict.lines.filter((line) => line.met).length * perLine;
-  const bonus = verdict.happy ? allMetBonus : 0;
-  const cost = customer.freeDumps ? 0 : dumps * dumpCost;
-  return Math.max(0, earned + bonus - cost);
+  const { perLine, allMetBonus } = data.rules.tip;
+  const met = verdict.lines.filter((line) => line.met).length;
+  return met * perLine + (verdict.happy ? allMetBonus : 0);
+}
+
+// What the dumps took off the tip. Nothing when there was no tip to take from.
+export function dumpCost(verdict, customer, dumps, data) {
+  if (customer.freeDumps || earned(verdict, data) === 0) return 0;
+  return dumps * data.rules.tip.dumpCost;
+}
+
+export function tip(verdict, customer, dumps, data) {
+  return Math.max(0, earned(verdict, data) - dumpCost(verdict, customer, dumps, data));
 }
 
 export function face(verdict) {
