@@ -64,23 +64,25 @@ test('the number behind each line', () => {
   assert.equal(details('dev', ['coldbrew'], true)[1], 'no ice');
 });
 
-test('a missed line says which way it is off, when, and what it needs', () => {
+test('a missed line says when it is off and which way to go', () => {
   const details = (id, cup) => {
     const { customer, verdict } = resultFor(id, cup);
     return verdict.lines.map((line) => orderDetail(line, customer, false));
   };
-  assert.equal(details('tom', ['cocoa', 'cocoa'])[0], 'too little: 7 mg at 5 AM · needs 60 or more');
+  assert.equal(details('tom', ['cocoa', 'cocoa'])[0], '7 mg at 5 AM · needs more');
   assert.deepEqual(details('sam', ['matcha', 'matcha']),
-    ['too little: 48 mg at 4 AM · needs 60 or more', 'no coffee taste']);
+    ['48 mg at 4 AM · needs more', 'no coffee taste']);
   assert.deepEqual(details('mia', Array(3).fill('espresso')),
-    ['lowest 99 mg', 'too much: 50 mg at 6 AM · needs 35 or less']);
-  assert.deepEqual(details('rosa', ['matcha', 'milk']), ['too much: 37 mg at 10:15 PM · needs 35 or less']);
+    ['lowest 99 mg', '50 mg at 6 AM · needs less']);
+  assert.deepEqual(details('rosa', ['matcha', 'milk']), ['37 mg at 10:15 PM · needs less']);
+  // The number moves with every pour, even while the line is still missed.
+  assert.equal(details('mia', ['tea'])[0], '21 mg at 1 AM · needs more');
+  assert.equal(details('mia', ['tea', 'tea'])[0], '41 mg at 1 AM · needs more');
 });
 
-test('the jitter row shows the line of this customer', () => {
-  const row = ({ verdict }) => strings.order.jitters(verdict.peak, verdict.jitterMg);
-  assert.equal(row(resultFor('tom', Array(4).fill('espresso'))), 'JITTERS: peaks at 226 mg · max 200');
-  assert.equal(row(resultFor('dev', ['espresso', 'espresso', 'espresso', 'ice'])), 'JITTERS: peaks at 170 mg · max 120');
+test('the jitter row', () => {
+  const { verdict } = resultFor('tom', Array(4).fill('espresso'));
+  assert.equal(strings.order.jitters(verdict.peak), 'JITTERS: peaks at 226 mg · needs less');
 });
 
 test('the dump line', () => {

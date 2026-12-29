@@ -295,7 +295,7 @@ function orderList(verdict, customer, { checked, served, dumps = null }) {
       h('span', { class: 'detail' }, checked ? orderDetail(line, customer, served) : ''));
   });
   const warning = verdict.jitters
-    ? h('li', { class: 'jitters' }, strings.order.jitters(verdict.peak, verdict.jitterMg))
+    ? h('li', { class: 'jitters' }, strings.order.jitters(verdict.peak))
     : null;
   return h('ul', { class: 'order' }, rows, warning, dumps && h('li', { class: 'dumps' }, dumps));
 }

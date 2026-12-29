@@ -122,7 +122,7 @@ export const strings = {
     met: 'met',
     missed: 'missed',
     notChecked: 'not checked yet',
-    jitters: (peak, max) => `JITTERS: peaks at ${peak} mg · max ${max}`,
+    jitters: (peak) => `JITTERS: peaks at ${peak} mg · needs less`,
   },
 
   result: {
@@ -167,15 +167,16 @@ export function shelfLabel({ label, mg, speed }) {
   return SPEED_WORDS[speed] ? `${mg} · ${SPEED_WORDS[speed]}` : `${mg} mg`;
 }
 
-// A met line stays short. A missed one says which way it is off, when, and what it needs.
+// A met line stays short. A missed one says when it is off and which way to go. It leaves out
+// the level, which is on the chart: a part that never changes looks like a pour did nothing.
 export function orderDetail(line, customer, served) {
-  const { kind, met, mg, at, limit } = line;
+  const { kind, met, mg, at } = line;
   if (kind === 'sharp') {
-    return met ? `lowest ${mg} mg` : `too little: ${mg} mg at ${timeFor(customer, at)} · needs ${limit} or more`;
+    return met ? `lowest ${mg} mg` : `${mg} mg at ${timeFor(customer, at)} · needs more`;
   }
   if (kind === 'asleep') {
     const amount = `${mg} mg at ${timeFor(customer, at)}`;
-    return met ? amount : `too much: ${amount} · needs ${limit} or less`;
+    return met ? amount : `${amount} · needs less`;
   }
   const words = NOTE_DETAILS[customer.note];
   if (line.met) return words.met;
