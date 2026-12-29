@@ -328,6 +328,7 @@ function cupPanel() {
   const counts = new Map();
   for (const id of cup) counts.set(id, (counts.get(id) ?? 0) + 1);
   const contents = [...counts].map(([id, count]) => strings.play.ingredient(ingredient(id).name, count));
+  const hasMilk = cup.some((id) => ingredient(id).tags.includes('milk'));
   const totalMg = cup.reduce((sum, id) => sum + ingredient(id).mg, 0);
   const dumpText = currentCustomer(shift).freeDumps ? strings.play.dumpFree : strings.play.dump(tip.dumpCost);
 
@@ -335,6 +336,7 @@ function cupPanel() {
     h('div', { class: 'cup-panel' },
       h('b', null, strings.play.inTheCup(cup.length, cupSize)),
       h('p', { class: 'contents' }, contents.join(' · ') || strings.play.emptyCup),
+      h('p', { class: 'cup-note' }, hasMilk ? strings.play.milkNote : ''),
       h('p', { class: 'total' },
         h('span', null, strings.play.totalMg(totalMg)),
         cup.length === cupSize ? h('span', { class: 'cup-full' }, strings.play.cupFull) : null)),

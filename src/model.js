@@ -29,7 +29,7 @@ export function curve(cup, body, data) {
   const hasMilk = tagsIn(cup, data).includes('milk');
   const hills = itemsIn(cup, data)
     .filter((item) => item.speed !== null)
-    .map((item) => ({ mg: item.mg, ka: rules.ka[hasMilk ? 'slow' : item.speed] }));
+    .map(({ mg, speed }) => ({ mg, ka: rules.ka[hasMilk ? rules.withMilk[speed] : speed] }));
 
   const lastTick = (rules.hours * 60) / rules.tickMinutes;
   const amounts = [];

@@ -31,7 +31,7 @@ button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
 button:disabled { cursor: default; }
 button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); outline-offset: 0; }
 
-#game { width: 1040px; min-height: 688px; margin: 0 auto; padding: 12px; background: var(--night); border: 4px solid var(--dusk); }
+#game { width: 1040px; min-height: 708px; margin: 0 auto; padding: 12px; background: var(--night); border: 4px solid var(--dusk); }
 .load-error { padding: 24px; }
 
 .big, .logo, .btn { font: var(--big-font); }
@@ -147,6 +147,7 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .cup-panel { padding: 8px 12px; background: var(--outline); border: 4px solid var(--dusk); }
 .cup-panel b { color: var(--amber); letter-spacing: 1px; }
 .contents { height: 40px; }
+.cup-note { height: 20px; color: var(--rose); }
 .total { display: flex; justify-content: space-between; }
 .cup-full { color: var(--rose); }
 .cup-buttons { display: grid; grid-template-columns: 1fr auto; gap: 8px; }

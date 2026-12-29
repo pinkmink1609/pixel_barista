@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import rules from '../data/rules.json' with { type: 'json' };
+import ingredients from '../data/ingredients.json' with { type: 'json' };
 import customers from '../data/customers.json' with { type: 'json' };
 
 // judge() cuts the curve by tick index, and slice() silently rounds 48.4 down to 48.
@@ -18,5 +19,14 @@ test('every customer time falls on a tick of the curve', () => {
         `${id}: ${field} is ${hours} h, not on a ${rules.tickMinutes}-minute tick`,
       );
     }
+  }
+});
+
+// A speed missing from the rules would turn the whole curve into NaN without an error.
+test('every ingredient speed has a number in the rules, with and without milk', () => {
+  for (const { id, speed } of ingredients) {
+    if (speed === null) continue;
+    assert.equal(typeof rules.ka[speed], 'number', `${id}: ${speed}`);
+    assert.equal(typeof rules.ka[rules.withMilk[speed]], 'number', `${id}: ${speed} with milk`);
   }
 });

@@ -48,7 +48,7 @@ def hill(mg, speed, body):
 def curve(cup, body):
     has_milk = "milk" in tags_in(cup)
     hills = [
-        hill(item["mg"], "slow" if has_milk else item["speed"], body)
+        hill(item["mg"], RULES["withMilk"][item["speed"]] if has_milk else item["speed"], body)
         for item in cup
         if item["speed"] is not None
     ]

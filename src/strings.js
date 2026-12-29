@@ -92,6 +92,7 @@ export const strings = {
     ingredient: (name, count) => (count > 1 ? `${name} x${count}` : name),
     totalMg: (mg) => `${mg} mg caffeine`,
     cupFull: 'The cup is full',
+    milkNote: 'Milk: everything kicks in slower',
     dump: (cost) => `DUMP -$${cost}`,
     dumpFree: 'DUMP · FREE',
     serve: 'SERVE',

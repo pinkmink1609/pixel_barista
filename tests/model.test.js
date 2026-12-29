@@ -39,6 +39,14 @@ const WORKED_EXAMPLES = [
     results: { mia: { asleep: false, happy: false } },
   },
   {
+    cup: { coldbrew: 1 }, body: 'average', peak: 73, at: { 1: 58, 6: 50 },
+    results: {},
+  },
+  {
+    cup: { coldbrew: 1, milk: 1 }, body: 'average', peak: 61, at: { 1: 37, 6: 53, 10: 34 },
+    results: {},
+  },
+  {
     cup: { espresso: 4 }, body: 'average', peak: 226, at: {},
     results: Object.fromEntries(customers.map(({ id }) => [id, { jitters: true, happy: false }])),
   },
@@ -49,6 +57,14 @@ const WORKED_EXAMPLES = [
   {
     cup: { coldbrew: 1, matcha: 1, ice: 1 }, body: 'average', peak: 116, at: { 1: 93, 6: 80 },
     results: { dev: { happy: true } },
+  },
+  {
+    cup: { coldbrew: 1, matcha: 1, milk: 1, ice: 1 }, body: 'average', peak: 98, at: { 1: 58, 6: 85 },
+    results: { dev: { sharp: false, jitters: false, happy: false } },
+  },
+  {
+    cup: { coldbrew: 2, milk: 1, ice: 1 }, body: 'average', peak: 122, at: { 1: 73 },
+    results: { dev: { jitters: true, happy: false } },
   },
   {
     cup: { matcha: 2 }, body: 'average', peak: 87, at: { 1: 70, 5: 69 },
@@ -158,14 +174,22 @@ test('rounding: halves go up', () => {
   assert.equal(roundHalfUp(2.49), 2);
 });
 
-test('milk slows the whole cup, and a second milk changes nothing', () => {
-  const plain = curve(cup({ espresso: 2, tea: 1 }), 'average', data);
-  const oneMilk = curve(cup({ espresso: 2, tea: 1, milk: 1 }), 'average', data);
-  const twoMilks = curve(cup({ espresso: 2, tea: 1, milk: 2 }), 'average', data);
-  const allSlow = ingredients.map((item) => (item.speed ? { ...item, speed: 'slow' } : item));
-  assert.notDeepEqual(oneMilk, plain);
-  assert.deepEqual(oneMilk, curve(cup({ espresso: 2, tea: 1 }), 'average', { rules, ingredients: allSlow }));
-  assert.deepEqual(twoMilks, oneMilk);
+test('milk moves every ingredient one speed down, and a second milk changes nothing', () => {
+  const oneDown = { fast: 'slow', slow: 'slower' };
+  const slowed = ingredients.map((item) => (item.speed ? { ...item, speed: oneDown[item.speed] } : item));
+  const mixed = { espresso: 1, matcha: 1 };
+  const oneMilk = curve(cup({ ...mixed, milk: 1 }), 'average', data);
+  assert.deepEqual(oneMilk, curve(cup(mixed), 'average', { rules, ingredients: slowed }));
+  assert.deepEqual(curve(cup({ ...mixed, milk: 2 }), 'average', data), oneMilk);
+});
+
+test('milk changes the curve of every ingredient that has caffeine', () => {
+  for (const { id, mg } of ingredients.filter((item) => item.mg > 0)) {
+    const plain = curve([id], 'average', data);
+    const withMilk = curve([id, 'milk'], 'average', data);
+    assert.notDeepEqual(withMilk, plain, id);
+    assert.ok(Math.max(...withMilk) < Math.max(...plain), `${id}, ${mg} mg: lower peak`);
+  }
 });
 
 test('order lines come in the order sharp, asleep, note, with the number to show', () => {
