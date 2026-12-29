@@ -7,6 +7,7 @@
   "ka": { "fast": 4, "slow": 1 },
   "halfLifeHours": { "fast": 3, "average": 5, "slow": 8 },
   "cupSize": 5,
+  "bodySwitchFromCustomer": 5,
   "tip": { "perLine": 10, "allMetBonus": 10, "dumpCost": 5 },
   "ranks": [
     { "minHappy": 6, "name": "Night Shift Legend" },
