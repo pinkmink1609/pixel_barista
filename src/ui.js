@@ -3,6 +3,7 @@
 
 import { track, trackReplay, trackShiftStart } from './analytics.js';
 import { createChart } from './chart.js';
+import { createCup } from './cup.js';
 import {
   canDump, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump, forecast,
   nextCustomer, pour, serve, startShift, summary, switchBody,
@@ -17,7 +18,10 @@ const MARGIN = 16; // around the frame, same as the body padding in style.css
 const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 2;
 
+const PROPS = ['lamp', 'plant', 'clock', 'machine', 'jar'];
+
 const root = document.getElementById('game');
+const sprites = new Map(); // path to its <img>
 let data = null;
 let shift = null;
 let screen = titleScreen;
@@ -39,6 +43,24 @@ function h(tag, props, ...children) {
 
 function button(id, text, onclick, { primary = false, disabled = false } = {}) {
   return h('button', { id, class: primary ? 'btn primary' : 'btn', type: 'button', disabled, onclick }, text);
+}
+
+// Each picture has one element that every redraw uses again. A new one would blink while it decodes.
+// Without `alt` it is decoration, or the text next to it already says what it is.
+function sprite(path, alt = '') {
+  if (!sprites.has(path)) {
+    const src = new URL(`../assets/sprites/${path}.png`, import.meta.url);
+    sprites.set(path, h('img', { class: 'sprite', src, alt }));
+  }
+  return sprites.get(path);
+}
+
+function customerSprite({ id, name, role }, face) {
+  return sprite(`customers/${id}-${face}`, strings.play.customer(name, role, strings.faces[face]));
+}
+
+function prop(name) {
+  return h('div', { class: `prop ${name}` }, sprite(`props/${name}`));
 }
 
 function render() {
@@ -183,7 +205,9 @@ function titleScreen() {
         h('div', { class: 'title-logo' },
           h('h1', null, strings.logo),
           h('p', null, strings.subtitle)),
-        h('div', { class: 'counter' })),
+        prop('clock'),
+        h('div', { class: 'counter' }),
+        ['machine', 'jar', 'plant'].map(prop)),
       h('div', { class: 'button-row' },
         button('start', strings.title.start, onStart, { primary: true }),
         button('how-to', strings.title.howTo, () => {
@@ -233,19 +257,15 @@ function hud() {
 
 function scene() {
   const customer = currentCustomer(shift);
-  const { cupSize } = data.rules;
-  const face = shift.phase === 'served' ? strings.result.faces[shift.results.at(-1).face] : null;
-  const slots = Array.from({ length: cupSize }, (_, i) =>
-    h('li', { class: i < shift.cup.length ? 'full' : '' }, i < shift.cup.length ? ingredient(shift.cup[i]).name : ''));
+  const face = shift.phase === 'served' ? shift.results.at(-1).face : 'neutral';
   return h('div', { class: 'scene' },
     h('div', { class: 'window' }),
-    h('div', { class: 'customer' },
-      h('b', null, customer.name),
-      h('span', null, customer.role),
-      face && h('span', { class: 'face' }, face)),
+    prop('lamp'),
+    h('div', { class: 'customer' }, customerSprite(customer, face)),
     h('div', { class: 'bubble' }, customer.says, h('small', null, `${customer.name} · ${customer.role}`)),
     h('div', { class: 'counter' }),
-    h('ol', { class: 'cup' }, slots));
+    createCup(shift.cup, data.ingredients),
+    prop('plant'));
 }
 
 function forecastPanel() {
@@ -339,6 +359,7 @@ function shelf() {
   const disabled = !canPour(shift);
   return h('div', { class: 'shelf' }, data.ingredients.map((item) =>
     h('button', { id: `pour-${item.id}`, class: 'ingredient', type: 'button', disabled, onclick: () => onPour(item.id) },
+      sprite(`ingredients/${item.id}`),
       h('b', null, item.name),
       h('small', null, shelfLabel(item)))));
 }
@@ -415,11 +436,25 @@ async function loadJson(name) {
   return response.json();
 }
 
+// A sprite that fails to load leaves its alt text, so it must not stop the game.
+function loaded(image) {
+  return image.decode().catch(() => {});
+}
+
 buildNotice();
 try {
   const [rules, ingredients, customers] = await Promise.all(['rules', 'ingredients', 'customers'].map(loadJson));
   data = { rules, ingredients, customers };
+  await Promise.all([
+    ...customers.map((customer) => customerSprite(customer, 'neutral')),
+    ...ingredients.map(({ id }) => sprite(`ingredients/${id}`)),
+    ...PROPS.map((name) => sprite(`props/${name}`)),
+  ].map(loaded));
   render();
+  // The other faces are first needed after a serve, so they load behind the Title screen.
+  for (const customer of customers) {
+    for (const face of Object.keys(strings.faces)) customerSprite(customer, face);
+  }
 } catch (error) {
   console.error(error);
   root.append(h('p', { class: 'load-error' }, strings.loadError));

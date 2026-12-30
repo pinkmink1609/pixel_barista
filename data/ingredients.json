@@ -1,10 +1,10 @@
 [
-  { "id": "espresso", "name": "Espresso", "mg": 64, "speed": "fast", "tags": ["coffee"] },
-  { "id": "coldbrew", "name": "Cold Brew", "mg": 100, "speed": "slow", "tags": ["coffee", "cold"] },
-  { "id": "tea", "name": "Black Tea", "mg": 40, "speed": "fast", "tags": [] },
-  { "id": "matcha", "name": "Matcha", "mg": 60, "speed": "slow", "tags": [] },
-  { "id": "decaf", "name": "Decaf", "mg": 3, "speed": "fast", "tags": ["coffee"] },
-  { "id": "milk", "name": "Milk", "mg": 0, "speed": null, "tags": ["milk"], "label": "slows all" },
-  { "id": "cocoa", "name": "Cocoa", "mg": 10, "speed": "fast", "tags": [] },
-  { "id": "ice", "name": "Ice", "mg": 0, "speed": null, "tags": ["cold", "ice"], "label": "iced" }
+  { "id": "espresso", "name": "Espresso", "mg": 64, "speed": "fast", "tags": ["coffee"], "liquid": "espresso" },
+  { "id": "coldbrew", "name": "Cold Brew", "mg": 100, "speed": "slow", "tags": ["coffee", "cold"], "liquid": "wood-dk" },
+  { "id": "tea", "name": "Black Tea", "mg": 40, "speed": "fast", "tags": [], "liquid": "caramel" },
+  { "id": "matcha", "name": "Matcha", "mg": 60, "speed": "slow", "tags": [], "liquid": "green" },
+  { "id": "decaf", "name": "Decaf", "mg": 3, "speed": "fast", "tags": ["coffee"], "liquid": "wood" },
+  { "id": "milk", "name": "Milk", "mg": 0, "speed": null, "tags": ["milk"], "liquid": "cream", "label": "slows all" },
+  { "id": "cocoa", "name": "Cocoa", "mg": 10, "speed": "fast", "tags": [], "liquid": "tan" },
+  { "id": "ice", "name": "Ice", "mg": 0, "speed": null, "tags": ["cold", "ice"], "liquid": null, "label": "iced" }
 ]

@@ -84,7 +84,11 @@ export const strings = {
     money: (amount) => `$${amount}`,
   },
 
+  // The keys are also the last part of each customer's sprite file name.
+  faces: { neutral: 'neutral', happy: 'happy', wired: 'wired', sleepy: 'sleepy' },
+
   play: {
+    customer: (name, role, face) => `${name}, ${role}, ${face}`,
     forecast: '24H FORECAST',
     averagePerson: 'AVERAGE PERSON',
     bodySwitch: { fast: 'FAST BURNER', average: 'AVERAGE', slow: 'SLOW BURNER' },
@@ -128,7 +132,6 @@ export const strings = {
   result: {
     tip: (amount) => `TIP $${amount}`,
     dumps: (count, cost) => `${count} ${count === 1 ? 'dump' : 'dumps'}: -$${cost}`,
-    faces: { happy: 'happy', wired: 'wired', sleepy: 'sleepy', neutral: 'neutral' },
     bodyType: { fast: 'Body type: fast burner', average: 'Body type: average', slow: 'Body type: slow burner' },
     next: 'NEXT',
   },

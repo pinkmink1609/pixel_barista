@@ -63,11 +63,19 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .counter { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: var(--wood); border-top: 4px solid var(--outline);
   box-shadow: inset 0 12px 0 var(--tan), inset 0 16px 0 var(--wood-dk); }
 
+/* Only at whole multiples of 32px. Clicks go through, or a small slip of the mouse would drag the picture. */
+.sprite { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.prop { position: absolute; width: 96px; height: 96px; }
+
 /* ---------- Title ---------- */
 .title-screen { display: grid; gap: 24px; text-align: center; }
 .title-screen .scene { height: 520px; }
 .title-screen .window { left: 48px; }
 .title-screen .window.second { left: auto; right: 48px; }
+.title-screen .clock { left: 452px; top: 40px; }
+.title-screen .machine { left: 80px; bottom: 82px; }
+.title-screen .jar { left: 184px; bottom: 79px; }
+.title-screen .plant { right: 80px; bottom: 85px; }
 .title-logo { position: absolute; left: 0; right: 0; top: 200px; }
 .title-logo h1 { font: 64px / 72px "Press Start 2P", monospace; color: var(--amber); }
 .title-logo p { margin-top: 16px; font: 32px / 40px "Press Start 2P", monospace; color: var(--mint); }
@@ -86,16 +94,14 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .hud-right b { color: var(--amber); }
 
 .stage { display: grid; grid-template-columns: 464px 1fr; gap: 12px; height: 456px; }
-.stage .customer { position: absolute; left: 44px; bottom: 72px; width: 192px; height: 192px; padding: 40px 8px 0; text-align: center;
-  display: flex; flex-direction: column; gap: 4px; background: var(--wood); border: 4px solid var(--outline); }
-.customer b { font-size: calc(112px / 3); line-height: 40px; }
-.customer .face { color: var(--amber); }
+.stage .customer { position: absolute; left: 44px; bottom: 72px; width: 192px; height: 192px; }
+.stage .lamp { left: 158px; top: 0; }
+.stage .plant { right: 2px; bottom: 81px; }
 .bubble { position: absolute; left: 248px; top: 12px; width: 200px; padding: 8px 10px; color: var(--outline); background: var(--cream); border: 4px solid var(--outline); }
 .bubble small { display: block; margin-top: 4px; font-size: 1em; color: var(--wood-dk); }
-.bubble::before { content: ""; position: absolute; left: -12px; top: 32px; width: 8px; height: 8px; background: var(--cream); border: 4px solid var(--outline); border-right: 0; }
-.cup { position: absolute; left: 276px; bottom: 48px; width: 120px; display: flex; flex-direction: column-reverse; background: var(--night); border: 4px solid var(--outline); border-top: 0; }
-.cup li { height: 24px; padding-top: 2px; text-align: center; border-top: 1px solid var(--dusk); }
-.cup li.full { color: var(--outline); background: var(--caramel); border-color: var(--outline); }
+.bubble::before { content: ""; position: absolute; left: -12px; top: 72px; width: 8px; height: 8px; background: var(--cream); border: 4px solid var(--outline); border-right: 0; }
+/* 24 x 32 canvas pixels at x4. */
+.cup { position: absolute; left: 276px; bottom: 76px; width: 96px; height: 128px; image-rendering: pixelated; }
 
 .panel { display: flex; flex-direction: column; padding: 8px 12px; background: var(--outline); border: 4px solid var(--dusk); }
 .panel h2 { color: var(--mint); letter-spacing: 1px; }
@@ -140,6 +146,8 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .shelf { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .ingredient { padding: 6px 2px; color: var(--outline); background: var(--cream); border: 4px solid var(--outline);
   box-shadow: inset -4px -4px 0 var(--tan), inset 4px 4px 0 var(--white); }
+.ingredient .sprite { width: 64px; height: 64px; margin: 0 auto 4px; }
+.ingredient:disabled .sprite { opacity: .4; }
 .ingredient b, .ingredient small { display: block; font-size: 1em; }
 .ingredient small { color: var(--wood); }
 .ingredient:disabled small { color: inherit; }
