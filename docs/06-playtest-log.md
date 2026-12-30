@@ -39,7 +39,7 @@ About twenty minutes per person, five people, one at a time, on a computer.
 2. Say one thing only: "This is a small game I am making. Play it the way you would if a friend sent you the link. Think out loud if you can."
 3. Start a timer when they click Start shift. Do not explain anything. If they ask what to do, say "What do you think?" and write the question down.
 4. Watch until the end of night 1. Do not point at any button. What they do next is the finding: go to the cafe, start night 2, play night 1 again, or stop. If they go on, keep watching for as long as they want to play.
-5. Then ask the four questions below.
+5. Then ask the questions below out loud, or send them the form: [playtest-form.html](playtest-form.html). The form is in Vietnamese, because the playtesters are. It takes about five minutes, asks thirteen short questions, and sends nothing anywhere: the playtester presses one button to copy their answers and pastes them into the chat. Their own words go into the Notes column as they wrote them.
 6. Before closing the tab, save the event log (how is in document 05), so the order of pours and dumps does not depend on your notes.
 
 ### What to write down
