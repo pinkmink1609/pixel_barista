@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Barista · Bảng phong cách đồ họa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Jersey+10&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14141b; color: #e8e6ef; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 24px 80px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 40px 0 6px; padding-top: 16px; border-top: 1px solid #2c2c3a; }
+  h4 { font-size: 14px; margin: 18px 0 8px; color: #a9a6b8; font-weight: 600; }
+  p.lead { color: #a9a6b8; margin: 0 0 12px; max-width: 760px; }
+  canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #errors { display: none; background: #5a1f1f; color: #ffd9d9; padding: 10px 14px; margin: 12px 0; font: 13px/1.4 monospace; white-space: pre-wrap; }
+
+  /* thanh chọn bảng màu và font */
+  .bar { position: sticky; top: 0; z-index: 20; background: #14141bf2; padding: 10px 0; border-bottom: 1px solid #2c2c3a; }
+  .bar .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 3px 0; }
+  .bar .row > span:first-child { color: #a9a6b8; width: 96px; }
+  .bar button { font: inherit; color: #e8e6ef; background: #23232e; border: 1px solid #3a3a4a; padding: 5px 14px; cursor: pointer; border-radius: 4px; margin-right: 8px; }
+  .bar button.on { background: #e8e6ef; color: #14141b; border-color: #e8e6ef; font-weight: 600; }
+  .bar .note { color: #a9a6b8; }
+
+  .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  .sw { background: #1c1c26; border-radius: 4px; overflow: hidden; font-size: 12px; }
+  .sw i { display: block; height: 44px; }
+  .sw b { display: block; padding: 5px 7px 0; font-weight: 600; }
+  .sw code { display: block; padding: 0 7px; color: #a9a6b8; font-size: 11px; }
+  .sw em { display: block; padding: 0 7px 6px; color: #8885a0; font-style: normal; font-size: 11px; line-height: 1.3; }
+
+  /* ---------- MOCK MÀN CHƠI ---------- */
+  /* Hai font, mỗi font chỉ dùng ở cỡ khớp với lưới pixel của nó:
+     Jersey 10 ở 56/3 px (khoảng 18,67px: một ô lưới của font = 1 pixel, nét dày 2 pixel), dòng cao 20px.
+     Press Start 2P ở 16px (một ô lưới = 2 pixel). */
+  .game { width: 1040px; background: var(--night); border: 4px solid var(--outline); padding: 12px; color: var(--cream);
+    font-family: "Jersey 10", sans-serif; font-size: calc(56px / 3); line-height: 20px; }
+  .ps2p { font-family: "Press Start 2P", monospace; font-size: 16px; line-height: 24px; }
+  .hud { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 12px; letter-spacing: 1px; }
+  .hud .logo { color: var(--amber); }
+  .hud .right span { margin-left: 24px; }
+  .hud .right b { color: var(--amber); font-weight: 400; }
+  .stage { display: grid; grid-template-columns: 464px 1fr; gap: 12px; }
+
+  .scene { position: relative; height: 356px; background: var(--dusk); border: 4px solid var(--outline); overflow: hidden; }
+  .scene .window { position: absolute; left: 12px; top: 24px; border: 4px solid var(--outline); background: var(--night); }
+  .scene .window::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--outline); }
+  .scene .window::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 4px; margin-top: -2px; background: var(--outline); }
+  .scene .lamp { position: absolute; left: 150px; top: 0; }
+  .scene .customer { position: absolute; left: 44px; bottom: 72px; z-index: 1; }
+  .scene .counter { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: var(--wood); border-top: 4px solid var(--outline); z-index: 2;
+    box-shadow: inset 0 12px 0 var(--tan), inset 0 16px 0 var(--wood-dk); }
+  .scene .cup { position: absolute; left: 276px; bottom: 84px; z-index: 3; }
+  .scene .plant { position: absolute; right: 10px; bottom: 81px; z-index: 3; }
+  .bubble { position: absolute; left: 248px; top: 12px; width: 200px; z-index: 4; background: var(--cream); color: var(--outline); border: 4px solid var(--outline); padding: 8px 10px;
+    box-shadow: 4px 4px 0 #0005; }
+  .bubble small { display: block; margin-top: 4px; font-size: 1em; color: var(--wood-dk); }
+  .bubble::before { content: ""; position: absolute; left: -12px; top: 88px; width: 8px; height: 8px; background: var(--cream); border: 4px solid var(--outline); border-right: 0; }
+
+  .panel { background: var(--outline); border: 4px solid var(--outline); box-shadow: inset 0 0 0 4px var(--dusk); padding: 14px 16px 10px; }
+  .panel h3 { margin: 0 0 8px; font: inherit; color: var(--mint); letter-spacing: 1px; display: flex; justify-content: space-between; }
+  .panel h3 span { color: var(--cream); opacity: .7; }
+  .axis { display: flex; justify-content: space-between; width: 512px; font-size: 1em; margin-top: 4px; opacity: .9; }
+  .legend { display: flex; gap: 18px; font-size: 1em; margin-top: 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+
+  .shelf { margin-top: 12px; display: grid; grid-template-columns: 1fr 232px; gap: 12px; }
+  .ings { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  .ing { background: var(--cream); color: var(--outline); border: 4px solid var(--outline); padding: 6px 2px 6px; text-align: center; cursor: pointer;
+    box-shadow: inset -4px -4px 0 var(--tan), inset 4px 4px 0 var(--white); }
+  .ing canvas { margin: 0 auto 4px; }
+  .ing b { display: block; font-size: 1em; font-weight: 400; }
+  .ing small { display: block; font-size: 1em; color: var(--wood); }
+  .ing.sel { background: var(--amber); box-shadow: inset -4px -4px 0 var(--caramel), inset 4px 4px 0 var(--white); }
+  .ing.sel small { color: var(--wood-dk); }
+  .actions { display: flex; flex-direction: column; gap: 8px; }
+  .incup { border: 4px solid var(--outline); background: var(--outline); box-shadow: inset 0 0 0 4px var(--dusk); padding: 12px 14px; font-size: 1em; flex: 1; }
+  .incup b { font-weight: 400; letter-spacing: 1px; color: var(--amber); display: block; margin-bottom: 4px; }
+  .btns { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
+  .btn { font: 16px/24px "Press Start 2P", monospace; padding: 10px 4px; text-align: center; color: var(--outline); background: var(--cream); border: 4px solid var(--outline); cursor: pointer;
+    box-shadow: inset -4px -4px 0 var(--tan), inset 4px 4px 0 var(--white); }
+  .btn.primary { background: var(--mint); box-shadow: inset -4px -4px 0 var(--green), inset 4px 4px 0 var(--white); }
+
+  /* ---------- BỘ HÌNH ---------- */
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; }
+  .tile { background: #1c1c26; border-radius: 4px; padding: 10px; text-align: center; font-size: 12px; cursor: pointer; }
+  .tile:hover { outline: 1px solid #6a6a80; }
+  .tile .bg { padding: 8px; border-radius: 2px; margin-bottom: 6px; }
+  .tile b { display: block; }
+  .tile small { color: #8885a0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #2c2c3a; vertical-align: top; }
+  th { color: #a9a6b8; font-weight: 600; }
+  .ok { color: #7fd6a4; } .todo { color: #f2b23e; }
+  ol.rules li { margin-bottom: 6px; max-width: 760px; }
+  .fonts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .lineup { position: relative; width: 1040px; height: 236px; background: var(--dusk); border: 4px solid var(--outline); overflow: hidden; }
+  .lineup .counter { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: var(--wood); border-top: 4px solid var(--outline);
+    box-shadow: inset 0 12px 0 var(--tan), inset 0 16px 0 var(--wood-dk); }
+  .lineup .p { position: absolute; }
+  .fonts > div { background: #1c1c26; padding: 12px; border-radius: 4px; }
+  .fonts .name { font: 600 13px system-ui; margin-bottom: 8px; }
+  .fonts .light { background: var(--cream); color: var(--outline); padding: 8px 10px; }
+  .fonts .dark { background: var(--outline); color: var(--cream); padding: 8px 10px; }
+  .fonts small { color: #8885a0; display: block; margin-top: 8px; font: 12px/1.4 system-ui; }
+  .fonts .title { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pixel Barista: Night Shift · Bảng phong cách đồ họa</h1>
+  <p class="lead">Bản 3, ngày 28/12. Đã chọn bảng màu B · Neon Arcade và font Jersey 10. Đã đủ bộ hình nháp. Mọi hình ở đây là hình nháp do chat điều phối soạn. Bấm vào một hình để tải PNG đúng kích thước gốc, rồi chỉnh bằng Piskel.</p>
+  <div id="errors"></div>
+
+  <div class="bar">
+    <div class="row"><span>Bảng màu:</span><span id="palbtns"></span><span class="note" id="palnote"></span></div>
+  </div>
+
+  <h2>1. Bảng 16 màu theo vai trò</h2>
+  <p class="lead">Mỗi màu có một việc cố định. Hình được vẽ theo vai trò màu, nên đổi bảng màu không phải vẽ lại. Bảng A và C giữ lại chỉ để đối chiếu.</p>
+  <div class="swatches" id="swatches"></div>
+
+  <h2>2. Màn chơi mẫu (bố cục máy tính, rộng 1040px)</h2>
+  <p class="lead">Trái: quán và khách. Phải: dự báo caffeine 24 giờ. Dưới: kệ nguyên liệu và nút phục vụ. Số mg và vùng trên biểu đồ khớp với luật chơi (docs/02-game-design.md). Bố cục đầy đủ có thêm danh sách THE ORDER, xem docs/03-user-flow.md.</p>
+  <div class="game" id="game">
+    <div class="hud">
+      <div class="logo ps2p">PIXEL BARISTA</div>
+      <div>NIGHT SHIFT · CUSTOMER 2/6</div>
+      <div class="right"><span>8:00 PM</span><span>TIPS <b>120</b></span></div>
+    </div>
+    <div class="stage">
+      <div class="scene">
+        <div class="window" id="m-window"></div>
+        <div class="lamp" id="m-lamp"></div>
+        <div class="customer" id="m-customer"></div>
+        <div class="bubble">Exam at 8 AM. Keep me sharp until 1 AM, but I have to be asleep by 6.<small>Mia · student</small></div>
+        <div class="counter"></div>
+        <div class="cup" id="m-cup"></div>
+        <div class="plant" id="m-plant"></div>
+      </div>
+      <div class="panel">
+        <h3>24H FORECAST <span>AVERAGE PERSON</span></h3>
+        <div id="m-chart"></div>
+        <div class="axis"><span>8PM</span><span>12AM</span><span>4AM</span><span>8AM</span><span>12PM</span><span>4PM</span><span>8PM</span></div>
+        <div class="legend">
+          <span><i style="background:var(--amber)"></i>must stay awake</span>
+          <span><i style="background:var(--blue)"></i>must be asleep</span>
+          <span><i style="background:var(--mint)"></i>caffeine in body</span>
+        </div>
+      </div>
+    </div>
+    <div class="shelf">
+      <div class="ings" id="m-ings"></div>
+      <div class="actions">
+        <div class="incup"><b>IN THE CUP · 2 OF 5</b>Espresso x2<br>128 mg caffeine</div>
+        <div class="btns"><div class="btn">DUMP</div><div class="btn primary">SERVE</div></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>3. Nguyên liệu và đồ trang trí (32×32, hiển thị ×4)</h2>
+  <p class="lead">Vẽ lại ở cỡ 32×32 để nhìn là biết ngay món gì. Nguyên liệu nằm trên nút màu kem nên được xem thử trên nền kem. Trên kệ, hình hiển thị ở cỡ ×2.</p>
+  <h4>Nguyên liệu</h4>
+  <div class="tiles" id="tiles-ing"></div>
+  <h4>Đồ trang trí quán</h4>
+  <div class="tiles" id="tiles-prop"></div>
+  <h4>Đồ trang trí đặt chung một cảnh (×3)</h4>
+  <p class="lead">Để xem các món có hợp nhau không. Trong màn chơi, cảnh quán chỉ đủ chỗ cho hai hoặc ba món cùng lúc; chọn món nào sẽ quyết định ở bản phác màn hình.</p>
+  <div class="lineup" id="lineup"><div class="counter"></div></div>
+
+  <h2>4. Khách (32×32, ghép từ khuôn chung)</h2>
+  <p class="lead">Một thân dùng chung. Mỗi khách khác nhau ở tóc hoặc mũ, màu da, màu áo và phụ kiện. Tên và nghề của khách khớp với tài liệu luật chơi.</p>
+  <h4>Sáu khách</h4>
+  <div class="tiles" id="cast"></div>
+  <h4>Sáu kiểu tóc và mũ trên cùng một khuôn</h4>
+  <div class="tiles" id="hairs"></div>
+  <h4>Ba phụ kiện</h4>
+  <div class="tiles" id="accs"></div>
+  <h4>Bốn biểu cảm: bình thường, hài lòng, quá liều, thiếu tỉnh táo</h4>
+  <div class="tiles" id="faces"></div>
+
+  <h2>5. Ly (24×32, đồ uống do code vẽ)</h2>
+  <p class="lead">Chỉ cần vẽ viền ly và một viên đá 6×6. Mỗi nguyên liệu lỏng thêm một lớp màu. Đá là các viên nổi ở mặt nước, nhô lên khỏi mặt nước một chút. Ly không có nước thì đá nằm ở đáy.</p>
+  <div class="tiles" id="cups"></div>
+
+  <h2>6. Chữ</h2>
+  <p class="lead">Hai font. Mỗi font chỉ dùng ở cỡ khớp với lưới pixel của nó, để chữ không bị nhòe.</p>
+  <div class="fonts">
+    <div><div class="name">Jersey 10 · chữ thường (đã chọn)</div>
+      <div class="light" style="font-family: 'Jersey 10', sans-serif; font-size: calc(56px / 3); line-height: 20px">Exam at 8 AM. Keep me sharp until 1 AM, but I have to be asleep by 6.<br>Cold Brew 100 mg · slow · Espresso x2 · Milk</div>
+      <div class="dark" style="font-family: 'Jersey 10', sans-serif; font-size: calc(56px / 3); line-height: 20px">must stay awake · must be asleep · 128 mg caffeine</div>
+      <small>Cỡ chữ 56/3 px (khoảng 18,67px), dòng cao 20px. Ở cỡ này một ô lưới của font bằng đúng 1 pixel, nét dày 2 pixel. Cần chữ to thì nhân đôi thành 112/3 px. Font chưa có dấu tiếng Việt.</small></div>
+    <div><div class="name">Press Start 2P · logo, nút, số lớn</div>
+      <div class="dark" style="font: 16px/24px 'Press Start 2P', monospace">PIXEL BARISTA<br>SERVE · 8:00 PM</div>
+      <small>Chỉ dùng ở 16px hoặc bội số của 8, chỉ chữ in hoa.</small></div>
+  </div>
+
+  <h2>7. Quy tắc vẽ</h2>
+  <ol class="rules">
+    <li>Chỉ dùng 16 màu của bảng. Riêng da và tóc của khách có dải màu riêng, mỗi dải 2 màu.</li>
+    <li>Viền ngoài 1 pixel bằng màu <code>outline</code>, không dùng đen tuyệt đối. Bên trong chỉ thêm nét viền khi cần tách hai phần cùng màu.</li>
+    <li>Ánh sáng từ góc trên bên trái: mỗi chất liệu tối đa 3 sắc độ (sáng, chính, bóng), bóng nằm ở cạnh phải và cạnh dưới.</li>
+    <li>Không làm mờ cạnh, không chuyển màu. Một pixel là một ô vuông.</li>
+    <li>Vẽ ở kích thước gốc 32×32, game tự phóng to. Không phóng to rồi mới vẽ.</li>
+    <li>Mỗi nguyên liệu phải có một dấu hiệu riêng nhìn là nhận ra: dây và nhãn túi trà, chổi đánh matcha, chữ MILK, ống hút và đá, trăng và chữ Z.</li>
+    <li>Nguyên liệu nằm trên nút màu kem, nên hơi nước và tia sáng dùng màu <code>dusk</code> hoặc <code>blue</code>, không dùng trắng.</li>
+  </ol>
+
+  <h2>8. Danh sách hình cần có</h2>
+  <table>
+    <tr><th>Hình</th><th>Kích thước</th><th>Số lượng</th><th>Tình trạng</th></tr>
+    <tr><td>Nguyên liệu</td><td>32×32</td><td>8</td><td class="ok">Đã vẽ lại đủ 8, chi tiết hơn</td></tr>
+    <tr><td>Ly</td><td>24×32</td><td>1</td><td class="ok">Có nháp</td></tr>
+    <tr><td>Viên đá trong ly</td><td>6×6</td><td>1</td><td class="ok">Có nháp, code xếp vào ly</td></tr>
+    <tr><td>Khuôn thân khách</td><td>32×32</td><td>1</td><td class="ok">Có nháp</td></tr>
+    <tr><td>Tóc hoặc mũ</td><td>lớp phủ 32×32</td><td>6</td><td class="ok">Có nháp đủ 6</td></tr>
+    <tr><td>Biểu cảm</td><td>vùng mặt</td><td>4</td><td class="ok">Có nháp đủ 4</td></tr>
+    <tr><td>Phụ kiện</td><td>lớp phủ</td><td>3</td><td class="ok">Có nháp đủ 3: kính, tai nghe, khẩu trang</td></tr>
+    <tr><td>Đồ trang trí quán</td><td>32×32</td><td>5</td><td class="ok">Có nháp đủ 5: đèn, cây chanh, đồng hồ, máy pha, hũ cà phê</td></tr>
+    <tr><td>Nền quán, khung, nút, phiếu</td><td>CSS</td><td></td><td class="ok">Không cần vẽ tay</td></tr>
+    <tr><td>Logo, ảnh xem trước link</td><td>1200×630</td><td>1</td><td class="todo">Ghép từ hình có sẵn, làm ngày 29/12</td></tr>
+  </table>
+</div>
+
+<script>
+/* ============ BẢNG MÀU ============ */
+const ROLES = [
+  ['k','outline','Viền, chữ đậm, nền biểu đồ'],
+  ['n','night','Nền trang, trời đêm'],
+  ['d','dusk','Tường, bóng lạnh, hơi nước'],
+  ['W','wood-dk','Gỗ tối, bóng của gỗ và đỏ'],
+  ['w','wood','Mặt quầy'],
+  ['t','tan','Gỗ sáng, bóng nút'],
+  ['c','cream','Giấy, sữa, nút bấm, bóng của trắng'],
+  ['h','white','Điểm sáng, sứ, thủy tinh'],
+  ['e','espresso','Cà phê đậm, rãnh sô-cô-la'],
+  ['a','caramel','Crema, trà, đất nung, bóng của vàng'],
+  ['r','red','Quá liều, cảnh báo, điểm nhấn'],
+  ['y','amber','Vùng cần tỉnh, đèn'],
+  ['g','green','Lá, bóng của mint'],
+  ['m','mint','Đường caffeine, đạt'],
+  ['b','blue','Vùng cần ngủ, đá'],
+  ['p','rose','Má hồng, điểm sáng của đỏ'],
+];
+const PALETTES = {
+  neon: { name: 'B · Neon Arcade (đã chọn)', note: 'Tối và tương phản mạnh, giống máy game cũ.',
+    c: { k:'#0d0b1a', n:'#1b1740', d:'#3a2f6b', W:'#4a2545', w:'#7a3b69', t:'#c06c84', c:'#f8e9d2', h:'#ffffff', e:'#2a1a2e', a:'#c97b3c', r:'#ff4d6d', y:'#ffd166', g:'#0a9a78', m:'#06d6a0', b:'#4cc9f0', p:'#ff9ebb' } },
+  lamp: { name: 'A · Warm Lamp', note: 'Chỉ để đối chiếu.',
+    c: { k:'#1f1a24', n:'#2a2f4e', d:'#4d5a80', W:'#5a3a2e', w:'#8b5e3c', t:'#c8956a', c:'#f2e3c6', h:'#fff8ea', e:'#3b2218', a:'#b5651d', r:'#c8443f', y:'#f2b23e', g:'#3f8f5b', m:'#7fd6a4', b:'#6aaee0', p:'#e8a0a0' } },
+  lofi: { name: 'C · Lo-fi Dusk', note: 'Chỉ để đối chiếu.',
+    c: { k:'#2d2640', n:'#3b3561', d:'#6b5f8f', W:'#6e4a5a', w:'#a06a6e', t:'#d9a48f', c:'#f7e6d5', h:'#fffaf2', e:'#4a2c3a', a:'#c9785c', r:'#e0607e', y:'#f6c177', g:'#5e9e8f', m:'#9ce0c4', b:'#8fb8f0', p:'#f2a7c0' } },
+};
+let pal = 'neon';
+
+/* ============ CÔNG CỤ VẼ ============ */
+/* rle: "k3" nghĩa là kkk. Ký tự không có số đi sau thì giữ nguyên một ô. */
+const rle = s => s.replace(/(.)(\d+)/g, (_, c, n) => c.repeat(+n));
+const rep = (s, n) => Array(n).fill(s);
+const errors = [];
+function check(name, rows, w) { rows.forEach((r, i) => { if (r.length !== w) errors.push(name + ' hàng ' + i + ': dài ' + r.length + ', cần ' + w); }); }
+function drawGrid(ctx, rows, map, ox = 0, oy = 0) {
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const col = map[row[x]]; if (col) { ctx.fillStyle = col; ctx.fillRect(ox + x, oy + y, 1, 1); } } });
+}
+function drawPixels(ctx, list, map) { for (const [x, y, ch] of list) { if (map[ch]) { ctx.fillStyle = map[ch]; ctx.fillRect(x, y, 1, 1); } } }
+const rect = (x0, y0, x1, y1, c) => { const o = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) o.push([x, y, c]); return o; };
+const ring = (x0, y0, x1, y1, c) => rect(x0, y0, x1, y1, c).filter(([x, y]) => x === x0 || x === x1 || y === y0 || y === y1);
+
+const painters = [];
+function canvas(w, h, scale, paint, fileName) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'px';
+  c.style.width = w * scale + 'px'; c.style.height = h * scale + 'px';
+  const run = () => { const ctx = c.getContext('2d'); ctx.clearRect(0, 0, w, h); paint(ctx, PALETTES[pal].c); };
+  painters.push(run); run();
+  if (fileName) c.dataset.file = fileName;
+  return c;
+}
+function tile(parent, cnv, label, sub, bgRole) {
+  const t = document.createElement('div'); t.className = 'tile';
+  const bg = document.createElement('div'); bg.className = 'bg'; bg.dataset.role = bgRole || 'd'; bg.appendChild(cnv);
+  t.appendChild(bg);
+  t.insertAdjacentHTML('beforeend', '<b>' + label + '</b><small>' + sub + '</small>');
+  t.title = 'Bấm để tải PNG';
+  t.onclick = () => { const a = document.createElement('a'); a.href = cnv.toDataURL('image/png'); a.download = (cnv.dataset.file || label) + '.png'; a.click(); };
+  parent.appendChild(t);
+}
+
+/* ============ HÌNH 32×32: NGUYÊN LIỆU VÀ ĐỒ TRANG TRÍ ============ */
+const E = '.32';
+const S32 = {
+  /* tách sứ nhỏ trên đĩa, crema, sọc đỏ, hơi nước */
+  espresso: { label: 'Espresso', kind: 'ing', rows: [
+    E, E, E,
+    '.18d.13', '.12d.5d.13', '.12d.6d.12', '.11d.7d.12', '.11d.6d.13', '.12d.4d.14', '.13d.3d.14', '.13d.4d.13', '.12d.5d.13',
+    E,
+    '.9k12.11',
+    '.7k2h12k2.9',
+    '.6kh2a2y3a7h2k.8',
+    '.6kha2e10a2hk5.4',
+    '.6kh2a12h2kh4k.3',
+    '.6kh16k.3hk.3',
+    '.6kh14c2k.3hk.3',
+    '.6kr16k.3hk.3',
+    '.7kh12c2kh5k.3',
+    '.7kh12c2k6.4',
+    '.8kh10c2k.10',
+    '.9kh8c2k.11',
+    '.3k24.5',
+    '.2kh22c2k.4',
+    '.3kc22k.5',
+    '.4k22.6',
+    E, E, E] },
+  /* ly cao, cà phê đậm, ba viên đá, ống hút sọc */
+  coldbrew: { label: 'Cold Brew', kind: 'ing', rows: [
+    E,
+    '.21k2.9', '.20kr2k.8', '.20kh2k.8', '.19kr2k.9', '.19kh2k.9', '.19kr2k.9',
+    '.9k10h2k2.9',
+    '.9kh8kr2k2.9',
+    '.9khb4h3kh2k2.9',
+    '.9kbh2b3hkr2khk.9',
+    '.9kbhb4hkh2khk.9',
+    '.9kb5dakr2kak.9',
+    '.9kb4d2eb4ek.9',
+    '.9kebd3ebh2b3k.9',
+    '.9keWe4bhb4k.9',
+    '.9keWe4b5dk.9',
+    '.9keb4eb4d2k.9',
+    '.9kbh2b3ebd3ek.9',
+    '.9kbhb4e6k.9',
+    '.9kb5de6k.9',
+    '.9kb4d2e6k.9',
+    '.9kebd3e7k.9',
+    ...rep('.9keWe10k.9', 4),
+    '.9ke12k.9',
+    '.9kc12k.9',
+    '.10k12.10',
+    E, E] },
+  /* tách rộng, trà màu hổ phách, dây và nhãn túi trà, sọc xanh */
+  tea: { label: 'Black Tea', kind: 'ing', rows: [
+    ...rep(E, 5),
+    '.14d.17', '.14d.17', '.15d.3d.12', '.16d.2d.12', '.16d.3d.11', '.15d.4d.11', '.14d.4d.12',
+    E,
+    '.7k16.9',
+    '.5k2h16k2.7',
+    '.4kh2a2y4a10h2k.6',
+    '.4khaya16hk4.3',
+    '.4kh2a3ka12h2kh3k.2',
+    '.4kh5kh14k.2hk.2',
+    '.4kb5kb14k.2hk.2',
+    '.5kh2k5h9c2k.3hk.2',
+    '.5kh2ky3kh9c2kh4k.2',
+    '.6khkygykh8c2k6.3',
+    '.7k2y3kh7c2k.9',
+    '.8k6h6c2k.9',
+    '.9k12.11',
+    '.10kc8k.12',
+    '.10k10.12',
+    ...rep(E, 4)] },
+  /* bát đỏ, trà xanh có bọt, chổi tre đánh matcha */
+  matcha: { label: 'Matcha', kind: 'ing', rows: [
+    ...rep(E, 6),
+    '.13d.18',
+    '.8d.4d.18',
+    '.8d.3d.11k4.4',
+    '.9d.2d.10ky3ak.3',
+    '.9d.3d.9ky3ak.3',
+    '.23ky3ak.3',
+    '.5k12.6ky3ak.3',
+    '.3k2p12k2.4ky3ak.3',
+    '.2kp2g12p2k.3k6.3',
+    '.2kpm2h2m7hm2pk.2kyayayak.2',
+    '.2kp2gm10gp2k.kyayayayak.',
+    '.2kp16k.kyayayayak.',
+    '.2krp2r11W2k.kyayayayak.',
+    '.2krpr12W2k.kyayayayak.',
+    ...rep('.3kr12W2k.2kyayayayak.', 2),
+    '.4kr10W2k.3kyayayayak.',
+    '.5kr8W2k.4kyayayayak.',
+    '.6k10.5kyayayayak.',
+    '.7kW6k.7kyayayak.2',
+    '.7k8.8k6.3',
+    ...rep(E, 5)] },
+  /* cốc xanh có trăng và sao, chữ Z thay cho hơi nước */
+  decaf: { label: 'Decaf', kind: 'ing', rows: [
+    E, E,
+    '.17d3.12', '.18d.13', '.10d5.2d3.12', '.13d.18', '.12d.19', '.11d.20', '.10d5.17',
+    E,
+    '.8k12.12',
+    '.6k2h12k2.10',
+    '.5kb2a12b2k.9',
+    '.5kbe14bk.9',
+    '.5kb2e12b2k.9',
+    '.5kb16k.9',
+    '.5kb14d2k5.5',
+    '.5kb14d2kb4k.4',
+    '.5kb5y3b2hb3d2k.3bk.4',
+    '.5kb4y2b8d2k.3bk.4',
+    '.5kb3y2b9d2k.3bk.4',
+    '.5kb3y2b6hb2d2k.3bk.4',
+    '.5kb3y2b9d2kb4k.4',
+    '.5kb4y2b8d2k5.5',
+    '.5kb5y3b6d2k.9',
+    ...rep('.5kb14d2k.9', 2),
+    '.6kb12d2k.10',
+    '.7k14.11',
+    E, E, E] },
+  /* hộp sữa giấy mái nhọn, chữ MILK giữa hai sọc xanh */
+  milk: { label: 'Milk', kind: 'ing', rows: [
+    E,
+    '.9k14.9',
+    '.8kh14k.8',
+    '.8kc14k.8',
+    '.8k16.8',
+    '.8kc14k.8',
+    ...rep('.7kc16k.7', 2),
+    '.6kc18k.6',
+    ...rep('.6kh16c2k.6', 4),
+    ...rep('.6kb17dk.6', 2),
+    '.6khnh3nhnhnh3nhnc2k.6',
+    '.6khn2hn2hnhnh3nhnc2k.6',
+    '.6khnhnhnhnhnh3n2hc2k.6',
+    '.6khnh3nhnhnh3nhnc2k.6',
+    '.6khnh3nhnhn3hnhnc2k.6',
+    ...rep('.6kb17dk.6', 2),
+    ...rep('.6kh16c2k.6', 2),
+    '.6kh2b10h4c2k.6',
+    '.6kh16c2k.6',
+    '.6kh2b7h7c2k.6',
+    '.6kh16c2k.6',
+    '.6kc18k.6',
+    '.6k20.6',
+    E, E] },
+  /* thanh sô-cô-la bóc dở: các ô vuông, giấy bạc, vỏ đỏ nhãn vàng */
+  cocoa: { label: 'Cocoa', kind: 'ing', rows: [
+    E, E,
+    '.7k18.7',
+    '.7ke16k.7',
+    '.7keya3eya3eya3ek.7', ...rep('.7kea4ea4ea4ek.7', 2), '.7kea3e2a3e2a3e2k.7',
+    '.7ke16k.7',
+    '.7keya3eya3eya3ek.7', ...rep('.7kea4ea4ea4ek.7', 2), '.7kea3e2a3e2a3e2k.7',
+    '.7ke16k.7',
+    '.7keya3eya3eya3ek.7', '.7kea4ea4ea4ek.7',
+    '.7kh2a3h3a2eh2a2hk.7',
+    '.6k2h2ch5ch5chk2.6',
+    ...rep('.6kr16W2k.6', 3),
+    '.6ky16a2k.6',
+    '.6ky8e2y6a2k.6',
+    '.6ky7e4y5a2k.6',
+    '.6ky8e2y6a2k.6',
+    '.6ky16a2k.6',
+    ...rep('.6kr16W2k.6', 3),
+    '.6k20.6',
+    E, E] },
+  /* ba viên đá xếp chồng, có tia lấp lánh */
+  ice: { label: 'Ice', kind: 'ing', rows: [
+    ...rep(E, 5),
+    '.11k10.11',
+    '.10kh9bk.4b.5',
+    '.10khb9k.3b3.4',
+    '.10khbh2b6k.4b.5',
+    '.10khbhb7k.10',
+    '.10khb8dk.10',
+    '.5b.4khb8dk.10',
+    '.10khb8dk.10',
+    '.10khb7d2k.10',
+    '.10khb6d3k.10',
+    '.10kbd9k.10',
+    '.4k24.4',
+    '.3kh9bk.2kh9bk.3',
+    '.3khb9k.2khb9k.3',
+    '.3khbh2b6k.2khbh2b6k.3',
+    '.3khbhb7k.2khbhb7k.3',
+    ...rep('.3khb8dk.2khb8dk.3', 3),
+    '.3khb7d2k.2khb7d2k.3',
+    '.3khb6d3k.2khb6d3k.3',
+    '.3kbd9k.2kbd9k.3',
+    '.4k10.4k10.4',
+    ...rep(E, 4)] },
+  /* đèn thả: dây, chụp đỏ viền vàng, bóng đèn, tia sáng */
+  lamp: { label: 'Lamp', kind: 'prop', rows: [
+    ...rep('.15k2.15', 8),
+    '.13k6.13',
+    '.12kd6k.12',
+    '.10k12.10',
+    '.9krp2r7W2k.9',
+    '.8krp2r9W2k.8',
+    '.7kr2p2r9W3k.7',
+    '.6kr2p2r11W3k.6',
+    '.5kr3p2r12W3k.5',
+    '.4kr3p2r14W3k.4',
+    '.3kr4p2r15W3k.3',
+    '.3ky21a3k.3',
+    '.3k26.3',
+    '.12ky6k.12',
+    '.12kyh2y3k.12',
+    '.13ky4k.13',
+    '.14k4.14',
+    E,
+    '.10y.4y2.4y.10',
+    '.9y.5y2.5y.9',
+    ...rep(E, 5)] },
+  /* cây chanh nhỏ: tán tròn có lá sáng tối, ba quả chanh, chậu đất nung */
+  plant: { label: 'Lemon Tree', kind: 'prop', rows: [
+    E,
+    '.13k6.13',
+    '.11k2mmgmmgk2.11',
+    '.9k2mmgmmgggmgk2.9',
+    '.8kmmgmmggmmgggmgk.8',
+    '.7kmgmmggmmgggmmgggk.7',
+    '.6kmmgggmmgyyggmmggggk.6',
+    '.5kmgmmgggmgyyggggmmgggk.5',
+    '.5kmmggmmgggmmggmmgggggk.5',
+    '.5kgmmgggyygmmgggmmggggk.5',
+    '.5kgggmmgyyggggmmggggggk.5',
+    '.5kgmmgggggmmggggyyggggk.5',
+    '.5kgggggmmgggggmmyyggggk.5',
+    '.6kggmmgggggmmgggggggk.6',
+    '.7kgggggmmgggggggggk.7',
+    '.8k2g12k2.8',
+    '.10k3g6k3.10',
+    '.13k2W2k2.13',
+    ...rep('.14kW2k.14', 3),
+    '.9k14.9',
+    '.9kya9W2k.9',
+    '.9k14.9',
+    ...rep('.10ka8W2k.10', 4),
+    ...rep('.11ka6W2k.11', 2),
+    '.12k8.12',
+    E] },
+};
+/* đồng hồ treo tường chỉ 8:00: vẽ bằng công thức hình tròn, rồi thêm vạch giờ và kim */
+function makeClock() {
+  const g = Array.from({ length: 32 }, (_, y) => Array.from({ length: 32 }, (_, x) => {
+    const dx = x - 15.5, dy = y - 15.5, d = Math.hypot(dx, dy);
+    if (d > 12.3) return '.';
+    if (d > 11.2) return 'k';
+    if (d > 9.6) return dx + dy > 7 ? 'W' : dx + dy < -9 ? 'p' : 'r';
+    return dx + dy > 9 ? 'c' : 'h';
+  }));
+  const put = (list, ch) => list.forEach(([x, y]) => { g[y][x] = ch; });
+  put([[19,9],[22,12],[22,19],[19,22],[12,22],[9,19],[9,12],[12,9]], 'd');
+  put([[15,7],[16,7],[15,8],[16,8], [15,23],[16,23],[15,24],[16,24], [7,15],[8,15],[7,16],[8,16], [23,15],[24,15],[23,16],[24,16]], 'k');
+  put([[15,10],[16,10],[15,11],[16,11],[15,12],[16,12],[15,13],[16,13],[15,14],[16,14]], 'k');
+  put([[14,16],[13,16],[13,17],[12,17],[12,18],[11,18]], 'k');
+  put([[15,15],[16,15],[15,16],[16,16]], 'r');
+  return g.map(r => r.join(''));
+}
+S32.clock = { label: 'Clock', kind: 'prop', rows: makeClock() };
+/* máy pha espresso: thân đỏ, đồng hồ áp suất, hai nút, tay pha, vòi hơi, tách hứng, khay */
+S32.machine = { label: 'Espresso Machine', kind: 'prop', rows: [
+  ...rep(E, 4),
+  '.3k26.3',
+  '.3kc24k.3',
+  '.3k26.3',
+  '.4kpr19W2k.4',
+  '.4kprrk3rr13W2k.4',
+  '.4kprkh3kr13W2k.4',
+  '.4kprkhrhkr8y2rm2W2k.4',
+  '.4kprkh3kr8y2rm2W2k.4',
+  '.4kprrk3rr13W2k.4',
+  '.4kpr19W2k.4',
+  '.4k24.4',
+  ...rep('.4kprkn4kd6kn2cnkW2k.4', 2),
+  '.4kprkn3k10ncnkW2k.4',
+  '.4kprkn6kn2kn4cnkW2k.4',
+  '.4kprkn6an2an4knkW2k.4',
+  '.4kprkn4k8n4kW2k.4',
+  ...rep('.4kprkn4kh5ckn4kW2k.4', 2),
+  '.4kprkn5kh3ckn5kW2k.4',
+  '.4kprkn5k6n5kW2k.4',
+  '.3k26.3',
+  '.3kcdcdcdcdcdcdcdcdcdcdcdcdk.3',
+  '.3kd24k.3',
+  '.3k26.3',
+  '.5k3.16k3.5',
+  E, E] };
+/* hũ thủy tinh đựng hạt cà phê: nắp gỗ, thân trong suốt, nhãn giấy có hình hạt */
+const JA = 'eaeeWeeaeeeWeaeeWe', JB = 'eeWeeaeeeWeeaeeeea';
+const jarRow = inner => '.6k' + inner + 'k.6';
+const jarLabel = (beans, label) => jarRow(beans.slice(0, 4) + label + beans.slice(14));
+S32.jar = { label: 'Bean Jar', kind: 'prop', rows: [
+  ...rep(E, 3),
+  '.10k12.10',
+  '.9ky2a10k.9',
+  '.9ka10W2k.9',
+  '.8k16.8',
+  '.9k.h.10k.9',
+  '.7k2.h.12k2.7',
+  ...rep('.6k.h.16k.6', 2),
+  jarRow('.eee..eeee...eee..'),
+  jarRow(JA), jarRow(JB), jarRow(JA),
+  jarLabel(JB, 'cccccccccc'),
+  jarLabel(JA, 'cccceecccc'),
+  jarLabel(JB, 'ccceaeeccc'),
+  jarLabel(JA, 'ccceeeeccc'),
+  jarLabel(JB, 'cccceecccc'),
+  jarLabel(JA, 'cccccccccc'),
+  jarRow(JB), jarRow(JA), jarRow(JB), jarRow(JA), jarRow(JB), jarRow(JA),
+  '.7k' + JB.slice(1, 17) + 'k.7',
+  '.8k16.8',
+  ...rep(E, 3)] };
+for (const [k, s] of Object.entries(S32)) { s.rows = s.rows.map(rle); check(k, s.rows, 32); if (s.rows.length !== 32) errors.push(k + ': có ' + s.rows.length + ' hàng, cần 32'); }
+const INGREDIENTS = [
+  ['espresso', '64 mg'], ['coldbrew', '100 · slow'], ['tea', '40 mg'], ['matcha', '60 · slow'],
+  ['decaf', '3 mg'], ['milk', 'slows'], ['cocoa', '10 mg'], ['ice', 'iced'],
+];
+
+/* ============ KHÁCH 32×32 ============ */
+const BODY = [
+  '.32', '.32', '.32', '.32',
+  '.10k12.10', '.9k1s12k1.9', '.8k1s14k1.8',
+  ...Array(11).fill('.8k1s13S1k1.8'),
+  '.9k1s11S1k1.9', '.10k4s2S2k4.10', '.13k1s2S2k1.13', '.7k7s2S2k7.7',
+  '.5k2u8s2u8k2.5', '.4k1u21U1k1.4', '.3k1u22U2k1.3', '.3k1u22U2k1.3',
+  ...Array(6).fill('.3k1u4U1u14U1u2U2k1.3'),
+].map(rle);
+check('body', BODY, 32); if (BODY.length !== 32) errors.push('body: có ' + BODY.length + ' hàng');
+
+const bobTop = ['.11k10.11', '.9k2H10k2.9', '.8k1H2G2H10k1.8', '.7k1H16k1.7', '.7k1H1G2H13k1.7', '.7k1H16k1.7', '.7k1H16k1.7', '.7k1H3.2H3.2H3.1H2k1.7', '.7k1H2.12H2k1.7', '.7k1H2.12H2k1.7'];
+const HAIR = {
+  bob:    { y0: 2, rows: [...bobTop, '.7k1H1k1.12k1H1k1.7', '.7k2.14k2.7'].map(rle) },
+  long:   { y0: 2, rows: [...bobTop, ...Array(10).fill('.7k1H2.12H2k1.7'), '.7k4.10k4.7'].map(rle) },
+  beanie: { y0: 0, rows: ['.14k4.14', '.14k1G2k1.14', '.12k8.12', '.10k2H8k2.10', '.9k1H12k1.9', '.8k1H14k1.8', '.8k1H14k1.8', '.7k1G16k1.7', '.7k1G16k1.7', '.8k16.8'].map(rle) },
+};
+Object.assign(HAIR, {
+  /* tóc ngắn, mái vuốt lệch sang phải */
+  crop: { y0: 0, rows: ['.15k6.11', '.13k2H6k2.9', '.11k2H10k1.8', '.9k2H12k1.8', '.8k1H2G4H8k1.8', '.7k1H16k1.7', '.7k1H2G2H12k1.7', '.7k1H16k1.7', '.7k1H11.3H2k1.7', '.7k1H6.8H2k1.7', '.7k1H1k1.12k1H1k1.7', '.7k2.14k2.7'].map(rle) },
+  /* tóc búi trên đỉnh đầu, rẽ ngôi giữa */
+  bun: { y0: 0, rows: ['.12k8.12', '.11k1H2G2H4k1.11', '.11k2H6k2.11', '.9k2H10k2.9', '.8k1H2G2H10k1.8', '.7k1H16k1.7', '.7k1H1G2H13k1.7', '.7k1H16k1.7', '.7k1H5.6H5k1.7', '.7k1H3.10H3k1.7', '.7k1H2.12H2k1.7', '.7k1H1k1.12k1H1k1.7', '.7k2.14k2.7'].map(rle) },
+  /* mũ lưỡi trai: x là màu mũ, X là màu vành và logo, H là tóc hai bên */
+  cap: { y0: 2, rows: ['.11k10.11', '.9k2x10k2.9', '.8k1x14k1.8', '.7k1x6X4x6k1.7', '.7k1x6X4x6k1.7', '.7k1x16k7.1', '.7k1X22k1.1', '.7k24.1', '.7k1H1.14H1k1.7', '.7k1H1.14H1k1.7', '.7k2.14k2.7'].map(rle) },
+});
+for (const [k, h] of Object.entries(HAIR)) check('hair ' + k, h.rows, 32);
+
+const FACES = {
+  neutral: [...rect(12,11,13,12,'k'), [12,11,'h'], ...rect(18,11,19,12,'k'), [18,11,'h'], [15,15,'k'], [16,15,'k'], [11,14,'p'], [12,14,'p'], [19,14,'p'], [20,14,'p']],
+  happy:   [[11,12,'k'],[12,11,'k'],[13,11,'k'],[14,12,'k'], [17,12,'k'],[18,11,'k'],[19,11,'k'],[20,12,'k'], [14,15,'k'],[15,16,'k'],[16,16,'k'],[17,15,'k'], [10,14,'p'],[11,14,'p'],[20,14,'p'],[21,14,'p']],
+  wired:   [...ring(11,10,14,13,'k'), ...rect(12,11,13,12,'h'), [13,12,'k'], ...ring(17,10,20,13,'k'), ...rect(18,11,19,12,'h'), [18,12,'k'], [13,16,'k'],[14,15,'k'],[15,16,'k'],[16,15,'k'],[17,16,'k'],[18,15,'k']],
+  sleepy:  [[11,12,'k'],[12,12,'k'],[13,12,'k'],[18,12,'k'],[19,12,'k'],[20,12,'k'], [11,13,'S'],[12,13,'S'],[13,13,'S'],[18,13,'S'],[19,13,'S'],[20,13,'S'], ...rect(15,15,16,16,'k')],
+};
+const GLASSES = [...ring(10,10,14,13,'k'), ...ring(17,10,21,13,'k'), [15,11,'k'], [16,11,'k']];
+
+/* phụ kiện: vẽ sau cùng, đè lên tóc và mặt */
+const ACC = {
+  glasses:    { label: 'Glasses', pixels: GLASSES },
+  /* tai nghe chụp tai: quai màu cream, củ tai màu mint */
+  headphones: { label: 'Headphones', y0: 3, rows: ['.11c10.11', '.9c2.10c2.9', ...rep('.8c1.14c1.8', 4), '.5k3.16k3.5', '.4kmhmk.14kmhmk.4', ...rep('.4km3k.14km3k.4', 3), '.5k3.16k3.5'].map(rle) },
+  /* khẩu trang y tế: che miệng, nên biểu cảm chỉ còn ở mắt */
+  mask:       { label: 'Mask', y0: 13, rows: ['.10k12.10', '.9k1b12k1.9', '.9k1h12k1.9', '.9k1b12k1.9', '.10k1b10k1.10', '.11k10.11'].map(rle) },
+};
+for (const [k, a] of Object.entries(ACC)) if (a.rows) check('acc ' + k, a.rows, 32);
+
+/* màu riêng của từng khách: "@x" nghĩa là lấy màu vai trò x trong bảng màu đang chọn */
+const CAST = [
+  { id: 'mia',  label: 'Mia · student',      hair: 'bob',    acc: ['glasses'],    colors: { s:'#f1c9a5', S:'#d9a07c', H:'#2e2233', G:'#51405c', u:'@m', U:'@g' } },
+  { id: 'dev',  label: 'Dev · night coder',  hair: 'beanie', acc: [],             colors: { s:'#d9a066', S:'#b97a48', H:'@r', G:'@c', u:'@b', U:'@d' } },
+  { id: 'nora', label: 'Nora · nurse',       hair: 'long',   acc: ['mask'],       colors: { s:'#8d5a3b', S:'#6e4129', H:'#6b3f2a', G:'#8f5a3c', u:'@c', U:'@t' } },
+  { id: 'sam',  label: 'Sam · streamer',     hair: 'crop',   acc: ['headphones'], colors: { s:'#f3d2b3', S:'#dba986', H:'#e0a040', G:'#f6cf7a', u:'@w', U:'@W' } },
+  { id: 'rosa', label: 'Rosa · retiree',     hair: 'bun',    acc: [],             colors: { s:'#e6b894', S:'#c9946c', H:'#c9c4d6', G:'#eeeaf6', u:'@p', U:'@t' } },
+  { id: 'tom',  label: 'Tom · night driver', hair: 'cap',    acc: [],             colors: { s:'#a8703f', S:'#8a5630', H:'#2b1f1a', G:'#2b1f1a', x:'@y', X:'@a', u:'@r', U:'@W' } },
+];
+function castMap(ch, base) { const m = { ...base }; for (const [k, v] of Object.entries(ch.colors)) m[k] = v[0] === '@' ? base[v.slice(1)] : v; return m; }
+function paintCustomer(ch, face) {
+  return (ctx, base) => {
+    const m = castMap(ch, base);
+    drawGrid(ctx, BODY, m);
+    const h = HAIR[ch.hair]; drawGrid(ctx, h.rows, m, 0, h.y0);
+    drawPixels(ctx, FACES[face], m);
+    for (const a of ch.acc || []) { const A = ACC[a]; if (A.rows) drawGrid(ctx, A.rows, m, 0, A.y0); else drawPixels(ctx, A.pixels, m); }
+  };
+}
+
+/* ============ LY 24×32 ============ */
+/* layers: các lớp chất lỏng từ đáy lên, mỗi lớp [vai trò màu, số hàng]. ice: số viên đá. */
+const CUBE = ['.bbbb.', 'bhhbbb', 'bhbbbb', 'bbbbbd', 'bbbbdd', '.bddd.'];
+function paintCup(layers, ice = 0) {
+  return (ctx, m) => {
+    const top = 3, bot = 29;
+    const edge = y => { const i = Math.floor((y - top) / 9); return [2 + i, 21 - i]; };
+    let y = bot - 1;
+    for (const [ch, n] of layers) for (let i = 0; i < n && y > top; i++, y--) { const [L, R] = edge(y); ctx.fillStyle = m[ch]; ctx.fillRect(L + 1, y, R - L - 1, 1); }
+    ctx.fillStyle = m.h;
+    for (let yy = top + 2; yy <= bot - 3; yy++) if (yy % 5 !== 0) { const [l] = edge(yy); ctx.fillRect(l + 2, yy, 1, 1); }
+    if (ice > 0) {
+      /* đá nổi: chồng đá nhô 2 pixel khỏi mặt nước; nếu nước cạn thì đá nằm ở đáy.
+         Viên lẻ nằm trên cùng ở giữa. Các viên còn lại xếp từng cặp, viên trái thấp hơn viên phải 2 pixel cho đỡ đều. */
+      const pairs = Math.floor(ice / 2), odd = ice % 2, surface = y + 1;
+      const pile = odd * 5 + pairs * 6 + (pairs ? 2 : 1);
+      let cy = Math.max(top + 1, Math.min(surface - 2, bot - pile));
+      if (odd) { const [L, R] = edge(Math.min(cy + 5, bot - 1)); drawGrid(ctx, CUBE, m, Math.floor((L + R + 1) / 2) - 3, cy); cy += 5; }
+      for (let r = 0; r < pairs; r++, cy += 6) {
+        const [L, R] = edge(Math.min(cy + 7, bot - 1));
+        const gap = Math.floor((R - L - 1 - 12) / 3);
+        drawGrid(ctx, CUBE, m, L + 1 + gap, cy + 2);
+        drawGrid(ctx, CUBE, m, R - 6 - gap, cy);
+      }
+    }
+    ctx.fillStyle = m.k;
+    for (let yy = top; yy <= bot; yy++) { const [L, R] = edge(yy); ctx.fillRect(L, yy, 1, 1); ctx.fillRect(R, yy, 1, 1); }
+    const [L, R] = edge(bot); ctx.fillRect(L, bot, R - L + 1, 1);
+  };
+}
+
+/* ============ BIỂU ĐỒ ============ */
+function paintChart(ctx, m) {
+  const W = 256, H = 128, base = H - 6;
+  const X = t => Math.round(t / 24 * (W - 1)), Y = mg => Math.round(base - mg * 0.72);
+  ctx.fillStyle = m.k; ctx.fillRect(0, 0, W, H);
+  const band = (t0, t1, ch) => { ctx.fillStyle = m[ch]; for (let x = X(t0); x <= X(t1); x++) for (let y = 3; y < base; y++) if (((x + y) & 3) === 0 && (y & 1) === 0) ctx.fillRect(x, y, 1, 1); ctx.fillRect(X(t0), 0, X(t1) - X(t0) + 1, 2); };
+  band(1, 5, 'y'); band(10, 24, 'b');
+  ctx.fillStyle = m.d;
+  for (let h = 0; h <= 24; h += 4) for (let y = 4; y < base; y += 4) ctx.fillRect(Math.min(X(h), W - 1), y, 1, 1);
+  ctx.fillRect(0, base, W, 1);
+  ctx.fillStyle = m.y; for (let x = X(1); x <= X(5); x++) if ((x >> 1) & 1) ctx.fillRect(x, Y(60), 1, 1);
+  ctx.fillStyle = m.b; for (let x = X(10); x <= X(24); x++) if ((x >> 1) & 1) ctx.fillRect(x, Y(35), 1, 1);
+  const ke = Math.log(2) / 5, ka = 4, D = 128;
+  const C = t => D * ka / (ka - ke) * (Math.exp(-ke * t) - Math.exp(-ka * t));
+  ctx.fillStyle = m.m; let prev = null;
+  for (let x = 0; x < W; x++) { const y = Y(C(x / (W - 1) * 24)); if (prev === null) prev = y; const a = Math.min(prev, y), b = Math.max(prev, y); ctx.fillRect(x, a, 1, b - a + 2); prev = y; }
+}
+function paintWindow(ctx, m) {
+  ctx.fillStyle = m.n; ctx.fillRect(0, 0, 36, 26);
+  ctx.fillStyle = m.h; for (const [x, y] of [[4,4],[11,9],[7,17],[22,5],[30,11],[25,19],[15,21],[32,3]]) ctx.fillRect(x, y, 1, 1);
+  ctx.fillStyle = m.c; ctx.fillRect(25, 6, 4, 4); ctx.fillStyle = m.n; ctx.fillRect(27, 5, 3, 3);
+}
+
+/* ============ DỰNG TRANG ============ */
+const $ = id => document.getElementById(id);
+const s32 = (key, scale) => canvas(32, 32, scale, (ctx, m) => drawGrid(ctx, S32[key].rows, m), key);
+
+$('m-window').appendChild(canvas(36, 26, 4, paintWindow));
+$('m-lamp').appendChild(s32('lamp', 3));
+$('m-plant').appendChild(s32('plant', 3));
+$('m-customer').appendChild(canvas(32, 32, 6, paintCustomer(CAST[0], 'neutral')));
+$('m-cup').appendChild(canvas(24, 32, 3, paintCup([['e', 9]])));
+$('m-chart').appendChild(canvas(256, 128, 2, paintChart));
+INGREDIENTS.forEach(([key, info], i) => {
+  const d = document.createElement('div'); d.className = 'ing' + ([0].includes(i) ? ' sel' : '');
+  d.appendChild(s32(key, 2)); d.insertAdjacentHTML('beforeend', '<b>' + S32[key].label + '</b><small>' + info + '</small>');
+  $('m-ings').appendChild(d);
+});
+
+for (const [key, s] of Object.entries(S32)) {
+  if (s.kind === 'ing') tile($('tiles-ing'), s32(key, 4), s.label, '32×32', 'c');
+  else tile($('tiles-prop'), s32(key, 4), s.label, '32×32', 'd');
+}
+CAST.forEach(ch => tile($('cast'), canvas(32, 32, 5, paintCustomer(ch, 'neutral'), ch.id), ch.label, '32×32'));
+const BASE = { s:'#f1c9a5', S:'#d9a07c', H:'#2e2233', G:'#51405c', x:'@y', X:'@a', u:'@c', U:'@t' };
+const HAIR_LABELS = { bob: 'Bob', long: 'Long', beanie: 'Beanie', crop: 'Crop', bun: 'Bun', cap: 'Cap' };
+Object.keys(HAIR).forEach(h => tile($('hairs'), canvas(32, 32, 4, paintCustomer({ hair: h, colors: BASE }, 'neutral'), 'hair-' + h), HAIR_LABELS[h] || h, ['crop', 'bun', 'cap'].includes(h) ? 'mới' : 'đã có'));
+[['glasses', 'bob'], ['headphones', 'crop'], ['mask', 'long']].forEach(([a, h]) => tile($('accs'), canvas(32, 32, 4, paintCustomer({ hair: h, acc: [a], colors: BASE }, 'neutral'), 'acc-' + a), ACC[a].label, a === 'glasses' ? 'đã có' : 'mới'));
+['neutral', 'happy', 'wired', 'sleepy'].forEach(f => tile($('faces'), canvas(32, 32, 5, paintCustomer(CAST[1], f), 'dev-' + f), f, 'biểu cảm'));
+tile($('cups'), canvas(24, 32, 5, paintCup([]), 'cup-empty'), 'Empty', '24×32');
+tile($('cups'), canvas(24, 32, 5, paintCup([], 2), 'cup-ice-only'), 'Ice only', 'đá nằm ở đáy');
+tile($('cups'), canvas(24, 32, 5, paintCup([['e', 9]]), 'cup-espresso'), 'Espresso x2', 'code vẽ');
+tile($('cups'), canvas(24, 32, 5, paintCup([['e', 9], ['c', 7], ['h', 2]], 2), 'cup-iced-latte'), 'Espresso + Milk + Ice', '2 viên');
+tile($('cups'), canvas(24, 32, 5, paintCup([['e', 16]], 3), 'cup-coldbrew-ice'), 'Cold Brew + Ice', '3 viên');
+tile($('cups'), canvas(24, 32, 5, paintCup([['g', 3], ['m', 8], ['c', 6]], 4), 'cup-matcha-ice'), 'Matcha + Milk + Ice x2', '4 viên');
+tile($('cups'), canvas(6, 6, 10, (ctx, m) => drawGrid(ctx, CUBE, m), 'ice-cube'), 'Ice cube', '6×6');
+
+/* dải xem thử đồ trang trí */
+const place = (cnv, left, pos) => { const d = document.createElement('div'); d.className = 'p'; d.style.left = left + 'px'; Object.assign(d.style, pos); d.appendChild(cnv); $('lineup').appendChild(d); };
+place(s32('clock', 3), 70, { top: '26px' });
+place(s32('lamp', 3), 250, { top: '0' });
+place(s32('machine', 3), 430, { bottom: '50px' });
+place(s32('jar', 3), 570, { bottom: '47px' });
+place(s32('plant', 3), 700, { bottom: '53px' });
+place(canvas(24, 32, 3, paintCup([['e', 12]], 3)), 860, { bottom: '50px' });
+
+function buttons(host, set, current, onPick) {
+  host.innerHTML = '';
+  for (const [key, item] of Object.entries(set)) {
+    const b = document.createElement('button'); b.textContent = item.name; if (key === current) b.className = 'on';
+    b.onclick = () => onPick(key);
+    host.appendChild(b);
+  }
+}
+function applyPalette() {
+  const P = PALETTES[pal];
+  for (const [ch, role] of ROLES) document.documentElement.style.setProperty('--' + role, P.c[ch]);
+  $('swatches').innerHTML = ROLES.map(([ch, role, use]) => '<div class="sw"><i style="background:' + P.c[ch] + '"></i><b>' + role + '</b><code>' + P.c[ch] + '</code><em>' + use + '</em></div>').join('');
+  document.querySelectorAll('.tile .bg').forEach(el => { el.style.background = P.c[el.dataset.role]; });
+  buttons($('palbtns'), PALETTES, pal, key => { pal = key; applyPalette(); });
+  $('palnote').textContent = P.note;
+  painters.forEach(run => run());
+}
+applyPalette();
+if (errors.length) { $('errors').style.display = 'block'; $('errors').textContent = 'Lỗi lưới hình:\n' + errors.join('\n'); }
+window.__boardErrors = errors;
+</script>
+</body>
+</html>

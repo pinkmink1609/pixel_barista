@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link preview image · Pixel Barista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Jersey+10&display=swap" rel="stylesheet">
+<style>
+  body { margin: 24px; background: #0d0b1a; color: #f8e9d2; font: 20px/1.4 "Jersey 10", monospace; }
+  canvas { display: block; width: 100%; max-width: 1200px; height: auto; image-rendering: pixelated; outline: 1px solid #3a2f6b; cursor: pointer; }
+  code { color: #ffd166; }
+</style>
+</head>
+<body>
+<p>Draft of the picture shown when the game's link is pasted in a chat. 1200 × 630 px. Open this page through the local server
+(<code>http://localhost:5173/docs/art/link-preview.html</code>), then click the picture to save it, and put the file at <code>assets/preview.png</code>.</p>
+<canvas id="c" width="1200" height="630"></canvas>
+<p id="status">Loading sprites and fonts…</p>
+
+<script>
+// The 16 colours of the style board. Nothing else is used.
+const P = {
+  outline: '#0d0b1a', night: '#1b1740', dusk: '#3a2f6b', woodDk: '#4a2545', wood: '#7a3b69',
+  tan: '#c06c84', cream: '#f8e9d2', amber: '#ffd166', mint: '#06d6a0',
+};
+
+// Everything you may want to change is here.
+const TITLE = 'PIXEL BARISTA';
+const SUBTITLE = 'NIGHT SHIFT';
+const TAGLINE = 'Six customers. One caffeine curve each.';
+const CUSTOMERS = ['rosa-happy', 'mia-neutral', 'tom-happy', 'dev-wired', 'sam-sleepy', 'nora-happy'];
+const SHELF = ['espresso', 'coldbrew', 'tea', 'matcha', 'decaf', 'milk', 'cocoa', 'ice'];
+
+const SPRITES = '../../assets/sprites/';
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const status = document.getElementById('status');
+
+function load(path) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not load ' + path));
+    img.src = SPRITES + path;
+  });
+}
+
+// The game's own curve shape (slow ingredient, average body), drawn in 8 px blocks.
+function drawCurve() {
+  const ka = 1, ke = 0.693 / 5;
+  const amount = (t) => (ka / (ka - ke)) * (Math.exp(-ke * t) - Math.exp(-ka * t));
+  ctx.fillStyle = P.dusk;
+  for (let x = 0; x < 1200; x += 8) {
+    const y = 336 - Math.round((amount((x / 1200) * 24) * 360) / 8) * 8;
+    ctx.fillRect(x, y, 8, 8);
+  }
+}
+
+// Hard pixel shadow: the same text again in the outline colour, 4 px down and right.
+function text(str, x, y, font, colour) {
+  ctx.font = font;
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = P.outline;
+  ctx.fillText(str, x + 4, y + 4);
+  ctx.fillStyle = colour;
+  ctx.fillText(str, x, y);
+}
+
+async function draw() {
+  await Promise.all([document.fonts.load('64px "Press Start 2P"'), document.fonts.load('56px "Jersey 10"')]);
+  const customers = await Promise.all(CUSTOMERS.map((name) => load('customers/' + name + '.png')));
+  const shelf = await Promise.all(SHELF.map((id) => load('ingredients/' + id + '.png')));
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = P.night;
+  ctx.fillRect(0, 0, 1200, 630);
+  drawCurve();
+
+  // Centred on whole pixels so the glyph edges stay sharp.
+  const centred = (str, y, font, colour) => {
+    ctx.font = font;
+    text(str, Math.round((1200 - ctx.measureText(str).width) / 2), y, font, colour);
+  };
+  centred(TITLE, 104, '64px "Press Start 2P"', P.cream);
+  centred(SUBTITLE, 200, '32px "Press Start 2P"', P.amber);
+
+  // Six customers at ×5 behind the counter.
+  customers.forEach((img, i) => ctx.drawImage(img, 80 + i * 176, 344, 160, 160));
+
+  // The counter: outline, a lighter top edge, then the dark front.
+  ctx.fillStyle = P.outline; ctx.fillRect(0, 500, 1200, 4);
+  ctx.fillStyle = P.wood;    ctx.fillRect(0, 504, 1200, 16);
+  ctx.fillStyle = P.outline; ctx.fillRect(0, 520, 1200, 4);
+  ctx.fillStyle = P.woodDk;  ctx.fillRect(0, 524, 1200, 106);
+
+  // Eight ingredients at ×2 on the counter front.
+  shelf.forEach((img, i) => ctx.drawImage(img, 288 + i * 80, 544, 64, 64));
+
+  status.textContent = 'Click the picture to save preview.png.';
+}
+
+canvas.addEventListener('click', () => {
+  canvas.toBlob((blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'preview.png';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }, 'image/png');
+});
+
+draw().catch((error) => { status.textContent = error.message + '. Open this page through the local server, not as a file.'; });
+</script>
+</body>
+</html>
