@@ -20,7 +20,7 @@ export function startShift(data, nightId, { wallet = 0, memory = {}, nights = {}
   const night = data.nights.find(({ id }) => id === nightId);
   const customers = customersOn(night, data.customers);
   const isFirstNight = nightId === 1 && !(1 in nights);
-  const shift = { data, night, customers, isFirstNight, memory, tipsSeen, wallet, helpUsed: 0, results: [] };
+  const shift = { data, night, customers, isFirstNight, memory, tipsSeen, wallet, hintsBought: 0, results: [] };
   startTurn(shift, 0);
   return shift;
 }
@@ -57,6 +57,13 @@ export function lastTimeLine(shift) {
   return { happy: saysWhenHappy, unhappy: saysWhenNot }[lastTime(shift)] ?? null;
 }
 
+// What someone who is not average says about caffeine when the player meets them, or null.
+// A happy regular has just said their body type in the greeting.
+export function clueLine(shift) {
+  if (lastTime(shift) === 'happy') return null;
+  return currentCustomer(shift).clue ?? null;
+}
+
 // Ids of the ingredients that are not out tonight, in shelf order.
 export function inStock(shift) {
   return shift.data.ingredients.map(({ id }) => id).filter((id) => !shift.night.outOfStock.includes(id));
@@ -83,18 +90,15 @@ export function isHintShown(shift) {
   return !(shift.isFirstNight && shift.index === 0);
 }
 
-const canAfford = (shift, kind) => shift.wallet >= shift.data.rules.help[kind];
-
 export function canHint(shift) {
-  return shift.phase === 'mixing' && canAfford(shift, 'hint');
+  return shift.phase === 'mixing' && shift.wallet >= shift.data.rules.help.hint;
 }
 
-// A happy regular has already said their body type, so there is nothing left to ask.
 export function canAsk(shift) {
-  return canSwitchBody(shift) && !shift.asked && lastTime(shift) !== 'happy' && canAfford(shift, 'ask');
+  return canSwitchBody(shift) && !shift.asked;
 }
 
-// What the line next to the help buttons holds: the hint, or else the answer to Ask, or null.
+// What the line next to the Hint and Ask buttons holds: the hint, or else the answer to Ask, or null.
 export function helpAnswer(shift) {
   if (shift.hint) return { kind: 'hint', said: shift.hint };
   return shift.asked ? { kind: 'ask', said: currentCustomer(shift).body } : null;
@@ -129,17 +133,13 @@ export function switchBody(shift, body) {
   return true;
 }
 
-function payForHelp(shift, kind) {
-  shift.wallet -= shift.data.rules.help[kind];
-  shift.helpUsed += 1;
-}
-
 export function takeHint(shift) {
   if (!canHint(shift)) return false;
   const customer = currentCustomer(shift);
   const { action, ingredient } = hint(shift.cup, customer, customer.body, inStock(shift), shift.data);
   shift.hint = ingredient ?? action;
-  payForHelp(shift, 'hint');
+  shift.wallet -= shift.data.rules.help.hint;
+  shift.hintsBought += 1;
   return true;
 }
 
@@ -148,8 +148,7 @@ export function ask(shift) {
   if (!canAsk(shift)) return false;
   shift.body = currentCustomer(shift).body;
   shift.asked = true;
-  shift.hint = null; // or it would hide the answer that was just paid for
-  payForHelp(shift, 'ask');
+  shift.hint = null; // there is room for one line, and the answer is what was asked for last
   return true;
 }
 
@@ -202,7 +201,7 @@ export function summary(shift) {
     tips: shift.results.reduce((sum, result) => sum + result.tip, 0),
     rank: rules.ranks.find((rank) => happy >= rank.minHappy).name,
     squares: shift.results.map((result) => result.square),
-    help: shift.helpUsed,
+    hints: shift.hintsBought,
     wallet: shift.wallet,
   };
 }

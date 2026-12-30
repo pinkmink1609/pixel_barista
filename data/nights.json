@@ -30,12 +30,14 @@
       },
       {
         "who": "sam", "arrivesHour": 23,
-        "says": "Stream runs till 4. Coffee never lasts on me, I burn right through it. And no coffee taste, please.",
+        "says": "Stream runs till 4. And no coffee taste, please.",
+        "clue": "I burn caffeine fast. Coffee never lasts on me.",
         "sharp": { "from": 1, "to": 5 }, "asleepBy": null, "notes": ["NO COFFEE"]
       },
       {
         "who": "nora", "arrivesHour": 24,
-        "says": "Six more hours on the ward. Something hot. Careful though: my lunchtime coffee is still with me at midnight. I need to be asleep by 2 PM.",
+        "says": "Six more hours on the ward. Something hot. I need to be asleep by 2 PM.",
+        "clue": "I'm slow with caffeine. My lunchtime coffee is still with me at midnight.",
         "sharp": { "from": 1, "to": 6 }, "asleepBy": 14, "notes": ["HOT"]
       }
     ]
@@ -95,7 +97,8 @@
       },
       {
         "who": "leo", "arrivesHour": 20,
-        "says": "Twins. Feeds from 10 to 2. Something hot. Coffee's gone from me in an hour. No shaky hands, I'm holding babies.",
+        "says": "Twins. Feeds from 10 to 2. Something hot. No shaky hands, I'm holding babies.",
+        "clue": "I burn caffeine fast. Coffee's gone from me in an hour.",
         "sharp": { "from": 2, "to": 6 }, "asleepBy": null, "notes": ["HOT"],
         "jitterMg": 150
       },
@@ -118,7 +121,8 @@
       },
       {
         "who": "ivy", "arrivesHour": 24,
-        "says": "Set from 2 to 5, asleep by noon. Iced. Lunchtime tea keeps me buzzing till bedtime. No shaky hands on the decks.",
+        "says": "Set from 2 to 5, asleep by noon. Iced. No shaky hands on the decks.",
+        "clue": "I'm slow with caffeine. Lunchtime tea keeps me buzzing till bedtime.",
         "sharp": { "from": 2, "to": 5 }, "asleepBy": 12, "notes": ["ICED"],
         "jitterMg": 120
       }

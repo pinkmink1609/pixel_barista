@@ -132,13 +132,15 @@ test('what help says, word for word as in docs/02, section 7, and docs/03, secti
   assert.equal(play.hintAdd('Matcha'), 'Try adding Matcha.');
   assert.equal(play.hintDump, 'This cup cannot be saved. Dump it.');
   assert.equal(play.hintServe, 'This cup already works. Serve it.');
-  assert.equal(play.asked('Sam', 'fast'), 'Sam: fast burner');
+  assert.equal(play.asked('Sam', 'fast'), "Sam: I'm a fast burner.");
+  assert.equal(play.asked('Nora', 'slow'), "Nora: I'm a slow burner.");
+  assert.equal(play.asked('Rosa', 'average'), "Rosa: I'm average.");
 });
 
 test('first-time tips, word for word as in docs/03, section 2', () => {
   assert.equal(strings.firstTips.hint(rules.help.hint), 'Stuck? A hint costs $20 from your wallet.');
   assert.equal(strings.firstTips.iced, 'ICED: the drink needs ice.');
-  assert.equal(strings.firstTips.body, 'Some people burn caffeine faster or slower. Listen to what they say.');
+  assert.equal(strings.firstTips.body, 'Not everyone is average. The marked line tells you. Or ASK: it is free.');
   assert.equal(strings.end.opened(2), 'Tips are yours to spend. Night 2 is open.');
   assert.equal(strings.end.opened(3), 'Night 3 is open.');
 });

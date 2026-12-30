@@ -8,7 +8,7 @@ export function shareText(totals, link) {
   return [
     strings.share.title,
     strings.share.score(totals.night, totals.happy, totals.customers, totals.tips),
-    totals.help > 0 ? `${squares} 💡${totals.help}` : squares,
+    totals.hints > 0 ? `${squares} 💡${totals.hints}` : squares,
     link,
   ].join('\n');
 }

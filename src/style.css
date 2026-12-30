@@ -102,6 +102,8 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .stage .lamp { left: 158px; top: 0; }
 .stage .plant { right: 2px; bottom: 81px; }
 .bubble { position: absolute; left: 248px; top: 12px; width: 200px; padding: 8px 10px; color: var(--outline); background: var(--cream); border: 4px solid var(--outline); }
+/* Marked like a highlighter: the part that says fast or slow has to stand out. */
+.bubble mark { color: inherit; background: var(--amber); }
 .bubble small { display: block; margin-top: 4px; font-size: 1em; color: var(--wood-dk); }
 .bubble::before { content: ""; position: absolute; left: -12px; top: 72px; width: 8px; height: 8px; background: var(--cream); border: 4px solid var(--outline); border-right: 0; }
 /* 24 x 32 canvas pixels at x4. */

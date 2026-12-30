@@ -89,3 +89,14 @@ test('every person has a sprite for each face, and every ingredient and piece of
     assert.ok(existsSync(new URL(`../assets/sprites/${path}.png`, import.meta.url)), path);
   }
 });
+
+test('who is not average says so in a clue on their first night, with the word on the switch', () => {
+  const met = new Set();
+  for (const night of nights) {
+    for (const { id, body, clue } of customersOn(night, people)) {
+      if (body === 'average' || met.has(id)) assert.equal(clue, undefined, `night ${night.id}: ${id}`);
+      else assert.match(clue, new RegExp(`\\b${body}\\b`), `night ${night.id}: ${id}`);
+      met.add(id);
+    }
+  }
+});

@@ -5,9 +5,9 @@ import { track, trackReplay, trackShiftStart } from './analytics.js';
 import { createChart } from './chart.js';
 import { createCup } from './cup.js';
 import {
-  ask, canAsk, canDump, canHint, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump,
-  forecast, helpAnswer, inStock, isHintShown, lastTime, lastTimeLine, nextCustomer, pour, serve,
-  startShift, summary, switchBody, takeHint,
+  ask, canAsk, canDump, canHint, canPour, canServe, canSwitchBody, clueLine, cupNote,
+  currentCustomer, dump, forecast, helpAnswer, inStock, isHintShown, lastTime, lastTimeLine,
+  nextCustomer, pour, serve, startShift, summary, switchBody, takeHint,
 } from './game.js';
 import { woreOffAt } from './model.js';
 import { createOutline } from './outline.js';
@@ -200,14 +200,20 @@ function onSwitchBody(body) {
   render();
 }
 
-function onHelp(kind) {
-  if (!(kind === 'hint' ? takeHint(shift) : ask(shift))) return;
+function onHint() {
+  if (!takeHint(shift)) return;
   track('help', {
     customer: currentCustomer(shift).id,
-    kind,
-    price: data.rules.help[kind],
-    said: helpAnswer(shift).said,
+    kind: 'hint',
+    price: data.rules.help.hint,
+    said: shift.hint,
   });
+  render();
+}
+
+function onAsk() {
+  if (!ask(shift)) return;
+  track('ask', { customer: currentCustomer(shift).id, body: shift.body });
   render();
 }
 
@@ -232,11 +238,11 @@ function onNext() {
     showCustomer();
     return;
   }
-  const { night, happy, tips, rank, help, wallet } = summary(shift);
+  const { night, happy, tips, rank, hints, wallet } = summary(shift);
   const next = data.nights.find(({ id }) => id === night + 1);
   openedNight = next && !isOpen(progress, next.id) ? next.id : null;
   keep(finishNight(progress, shift));
-  track('shift_end', { night, happy, tips, rank, help, wallet });
+  track('shift_end', { night, happy, tips, rank, help: hints, wallet });
   show(endScreen);
 }
 
@@ -422,6 +428,7 @@ function scene() {
   const customer = currentCustomer(shift);
   const face = shift.phase === 'served' ? shift.results.at(-1).face : 'neutral';
   const greeting = lastTimeLine(shift);
+  const clue = clueLine(shift);
   return h('div', { class: 'scene' },
     h('div', { class: 'window' }),
     owned('lamp'),
@@ -429,6 +436,7 @@ function scene() {
     h('div', { class: 'bubble' },
       greeting ? h('p', null, greeting) : null,
       h('p', null, customer.says),
+      clue ? h('p', null, h('mark', null, clue)) : null,
       h('small', null, `${customer.name} · ${customer.role}`)),
     h('div', { class: 'counter' }),
     createCup(shift.cup, data.ingredients),
@@ -457,18 +465,15 @@ function forecastPanel() {
 function helpRow() {
   const showAsk = canSwitchBody(shift);
   if (!isHintShown(shift) && !showAsk) return null;
-  const helpButton = (kind, enabled) => h('button', {
-    id: kind,
-    type: 'button',
-    disabled: !enabled,
-    onclick: () => onHelp(kind),
-  }, strings.play.help[kind](data.rules.help[kind]));
+  const price = data.rules.help.hint;
+  const helpButton = (id, text, enabled, onclick) =>
+    h('button', { id, type: 'button', disabled: !enabled, onclick }, text);
   const tip = shift.firstTips.includes('hint')
-    ? h('p', { class: 'aside' }, strings.firstTips.hint(data.rules.help.hint))
+    ? h('p', { class: 'aside' }, strings.firstTips.hint(price))
     : null;
   return h('div', { class: 'help' },
-    isHintShown(shift) ? helpButton('hint', canHint(shift)) : null,
-    showAsk ? helpButton('ask', canAsk(shift)) : null,
+    isHintShown(shift) ? helpButton('hint', strings.play.hint(price), canHint(shift), onHint) : null,
+    showAsk ? helpButton('ask', strings.play.ask, canAsk(shift), onAsk) : null,
     helpAnswer(shift) ? h('p', { role: 'status' }, helpText(helpAnswer(shift))) : tip);
 }
 
@@ -591,7 +596,7 @@ function cupPanel() {
 // ---------- End of night ----------
 
 function endScreen() {
-  const { night, happy, customers, tips, rank, squares, help, wallet } = summary(shift);
+  const { night, happy, customers, tips, rank, squares, hints, wallet } = summary(shift);
   return [
     h('div', { class: 'end-screen' },
       h('div', null,
@@ -606,7 +611,7 @@ function endScreen() {
         .map((result) => strings.end.customerTip(result.customer.name, result.tip))
         .join(' · ')),
       h('div', { class: 'end-money' },
-        h('span', null, strings.end.help(help)),
+        h('span', null, strings.end.hints(hints)),
         h('span', null, strings.end.wallet(wallet))),
       openedNight ? h('p', { class: 'aside' }, strings.end.opened(openedNight)) : null,
       h('div', { class: 'button-row' },

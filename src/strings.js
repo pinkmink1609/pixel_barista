@@ -114,7 +114,7 @@ export const strings = {
   firstTips: {
     hint: (price) => `Stuck? A hint costs $${price} from your wallet.`,
     iced: 'ICED: the drink needs ice.',
-    body: 'Some people burn caffeine faster or slower. Listen to what they say.',
+    body: 'Not everyone is average. The marked line tells you. Or ASK: it is free.',
   },
 
   // The keys are also the last part of each customer's sprite file name.
@@ -140,11 +140,12 @@ export const strings = {
     dumpFree: 'DUMP · FREE',
     serve: 'SERVE',
     out: 'OUT',
-    help: { hint: (price) => `HINT $${price}`, ask: (price) => `ASK $${price}` },
+    hint: (price) => `HINT $${price}`,
+    ask: 'ASK',
     hintAdd: (ingredient) => `Try adding ${ingredient}.`,
     hintDump: 'This cup cannot be saved. Dump it.',
     hintServe: 'This cup already works. Serve it.',
-    asked: (name, body) => `${name}: ${BODY_TYPES[body]}`,
+    asked: (name, body) => `${name}: I'm ${body === 'average' ? '' : 'a '}${BODY_TYPES[body]}.`,
   },
 
   chart: {
@@ -182,7 +183,7 @@ export const strings = {
     copy: 'COPY RESULT',
     copied: 'COPIED',
     copyByHand: 'Copying did not work here. Select the text and copy it by hand:',
-    help: (count) => `Help used: ${count}`,
+    hints: (count) => `Hints: ${count}`,
     wallet: (amount) => `Wallet: $${amount}`,
     // Night 2 opens before the player has ever seen the café, so that line also says what tips are for.
     opened: (night) => `${night === 2 ? 'Tips are yours to spend. ' : ''}Night ${night} is open.`,
