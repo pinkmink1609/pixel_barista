@@ -1,0 +1,127 @@
+[
+  {
+    "id": 1,
+    "name": "First shift",
+    "card": null,
+    "outOfStock": [],
+    "bodySwitchFromCustomer": 5,
+    "customers": [
+      {
+        "who": "rosa", "arrivesHour": 19,
+        "says": "Something cozy for my book, dear. I'm in bed by 10.",
+        "sharp": null, "asleepBy": 3, "notes": [],
+        "freeDumps": true
+      },
+      {
+        "who": "mia", "arrivesHour": 20,
+        "says": "Exam at 8 AM. Keep me sharp until 1 AM, but I have to be asleep by 6.",
+        "sharp": { "from": 1, "to": 5 }, "asleepBy": 10, "notes": []
+      },
+      {
+        "who": "tom", "arrivesHour": 21,
+        "says": "Long haul tonight. Eyes open until 5 AM, then I sleep at the depot by 9:30.",
+        "sharp": { "from": 1, "to": 8 }, "asleepBy": 12.5, "notes": []
+      },
+      {
+        "who": "dev", "arrivesHour": 22,
+        "says": "Shipping tonight, I need to focus until 4. Go easy though, too much and my hands shake. Iced, please.",
+        "sharp": { "from": 1, "to": 6 }, "asleepBy": null, "notes": ["ICED"],
+        "jitterMg": 120
+      },
+      {
+        "who": "sam", "arrivesHour": 23,
+        "says": "Stream runs till 4. Coffee never lasts on me, I burn right through it. And no coffee taste, please.",
+        "sharp": { "from": 1, "to": 5 }, "asleepBy": null, "notes": ["NO COFFEE"]
+      },
+      {
+        "who": "nora", "arrivesHour": 24,
+        "says": "Six more hours on the ward. Something hot. Careful though: my lunchtime coffee is still with me at midnight. I need to be asleep by 2 PM.",
+        "sharp": { "from": 1, "to": 6 }, "asleepBy": 14, "notes": ["HOT"]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "The regulars",
+    "card": "The regulars are back, and they expect you to know them. The body type switch is on from the first customer.",
+    "outOfStock": [],
+    "bodySwitchFromCustomer": 1,
+    "customers": [
+      {
+        "who": "tom", "arrivesHour": 19,
+        "says": "Short run tonight, back by midnight. Make it hot, the cab heater's dead. I want to be asleep by 7.",
+        "sharp": { "from": 1, "to": 5 }, "asleepBy": 12, "notes": ["HOT"]
+      },
+      {
+        "who": "dev", "arrivesHour": 20,
+        "says": "Demo at 9 AM, so tonight I sleep. Focus till midnight, asleep by 6. Iced, and easy on my hands.",
+        "sharp": { "from": 1, "to": 4 }, "asleepBy": 10, "notes": ["ICED"],
+        "jitterMg": 120
+      },
+      {
+        "who": "rosa", "arrivesHour": 21,
+        "says": "Doctor says no more coffee, dear. Something hot, then. Late for me tonight: bed by midnight.",
+        "sharp": null, "asleepBy": 3, "notes": ["HOT", "NO COFFEE"]
+      },
+      {
+        "who": "mia", "arrivesHour": 22,
+        "says": "Finals week. Sharp until 4, asleep by 8. Careful, I've had so much coffee my hands are shaking.",
+        "sharp": { "from": 1, "to": 6 }, "asleepBy": 10, "notes": [],
+        "jitterMg": 120
+      },
+      {
+        "who": "sam", "arrivesHour": 23,
+        "says": "Stream till 4 again, then I need to be asleep by 9. Iced this time. Still no coffee taste.",
+        "sharp": { "from": 1, "to": 5 }, "asleepBy": 10, "notes": ["ICED", "NO COFFEE"]
+      },
+      {
+        "who": "nora", "arrivesHour": 24,
+        "says": "I've quit coffee. Something hot for six hours on the ward, and I need to be asleep by 3 PM.",
+        "sharp": { "from": 1, "to": 6 }, "asleepBy": 15, "notes": ["HOT", "NO COFFEE"]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "The tap runs dry",
+    "card": "The Cold Brew ran out. Two new faces tonight, and nobody wants shaky hands.",
+    "outOfStock": ["coldbrew"],
+    "bodySwitchFromCustomer": 1,
+    "customers": [
+      {
+        "who": "tom", "arrivesHour": 19,
+        "says": "No Cold Brew? Rough. I'm driving until 2, then asleep by 7. Do what you can.",
+        "sharp": { "from": 1, "to": 7 }, "asleepBy": 12, "notes": []
+      },
+      {
+        "who": "leo", "arrivesHour": 20,
+        "says": "Twins. Feeds from 10 to 2. Something hot. Coffee's gone from me in an hour. No shaky hands, I'm holding babies.",
+        "sharp": { "from": 2, "to": 6 }, "asleepBy": null, "notes": ["HOT"],
+        "jitterMg": 150
+      },
+      {
+        "who": "dev", "arrivesHour": 21,
+        "says": "Crunch week, my hands are worse. Focus till 3, asleep by 8. Iced as always.",
+        "sharp": { "from": 1, "to": 6 }, "asleepBy": 11, "notes": ["ICED"],
+        "jitterMg": 100
+      },
+      {
+        "who": "sam", "arrivesHour": 22,
+        "says": "Going live at midnight, done at 4. No coffee taste. And not too strong, my aim goes shaky.",
+        "sharp": { "from": 2, "to": 6 }, "asleepBy": null, "notes": ["NO COFFEE"],
+        "jitterMg": 150
+      },
+      {
+        "who": "nora", "arrivesHour": 23,
+        "says": "Heating's stuck on, the ward is boiling. Iced, no coffee. I'm on until 7, asleep by 3 PM.",
+        "sharp": { "from": 1, "to": 8 }, "asleepBy": 16, "notes": ["ICED", "NO COFFEE"]
+      },
+      {
+        "who": "ivy", "arrivesHour": 24,
+        "says": "Set from 2 to 5, asleep by noon. Iced. Lunchtime tea keeps me buzzing till bedtime. No shaky hands on the decks.",
+        "sharp": { "from": 2, "to": 5 }, "asleepBy": 12, "notes": ["ICED"],
+        "jitterMg": 120
+      }
+    ]
+  }
+]

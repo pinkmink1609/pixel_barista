@@ -161,7 +161,7 @@ export function orderLabel(line, customer) {
     return `SHARP ${timeFor(customer, customer.sharp.from)} to ${timeFor(customer, customer.sharp.to)}`;
   }
   if (line.kind === 'asleep') return `ASLEEP by ${timeFor(customer, customer.asleepBy)}`;
-  return customer.note;
+  return line.note;
 }
 
 // Under the ingredient's name on the shelf: "64 mg", "100 · slow", or its own words.
@@ -173,7 +173,7 @@ export function shelfLabel({ label, mg, speed }) {
 // A met line stays short. A missed one says when it is off and which way to go. It leaves out
 // the level, which is on the chart: a part that never changes looks like a pour did nothing.
 export function orderDetail(line, customer, served) {
-  const { kind, met, mg, at } = line;
+  const { kind, met, mg, at, note } = line;
   if (kind === 'sharp') {
     return met ? `lowest ${mg} mg` : `${mg} mg at ${timeFor(customer, at)} · needs more`;
   }
@@ -181,8 +181,8 @@ export function orderDetail(line, customer, served) {
     const amount = `${mg} mg at ${timeFor(customer, at)}`;
     return met ? amount : `${amount} · needs less`;
   }
-  const words = NOTE_DETAILS[customer.note];
-  if (line.met) return words.met;
+  const words = NOTE_DETAILS[note];
+  if (met) return words.met;
   return served ? words.missedServed : words.missed;
 }
 

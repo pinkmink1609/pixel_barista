@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import rules from '../data/rules.json' with { type: 'json' };
 import ingredients from '../data/ingredients.json' with { type: 'json' };
 import customers from '../data/customers.json' with { type: 'json' };
+import nights from '../data/nights.json' with { type: 'json' };
 import {
   canDump, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump, forecast,
   nextCustomer, pour, serve, startShift, summary, switchBody,
 } from '../src/game.js';
 
-const data = { rules, ingredients, customers };
+const data = { rules, ingredients, customers, nights };
+const regulars = nights[0].customers.map(({ who }) => who);
 
 // The simple cups that win, from docs/02, section 9.
 const WINNING_CUPS = {
@@ -32,7 +34,7 @@ function serveCup(shift, cup) {
 
 // Wins every customer before `id`, so the test starts on their turn.
 function shiftAt(id) {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   while (currentCustomer(shift).id !== id) {
     serveCup(shift, WINNING_CUPS[currentCustomer(shift).id]);
     nextCustomer(shift);
@@ -41,7 +43,7 @@ function shiftAt(id) {
 }
 
 function playShift(cupFor) {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   while (shift.phase !== 'over') {
     serveCup(shift, cupFor(currentCustomer(shift), shift.index));
     nextCustomer(shift);
@@ -50,15 +52,22 @@ function playShift(cupFor) {
 }
 
 test('a shift starts at customer 1 with an empty cup', () => {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   assert.equal(currentCustomer(shift).id, 'rosa');
   assert.deepEqual(shift.cup, []);
   assert.equal(shift.body, 'average');
   assert.equal(summary(shift).tips, 0);
 });
 
+test('each night has its own customers, in its own order', () => {
+  const names = (nightId) => startShift(data, nightId).customers.map(({ name }) => name);
+  assert.deepEqual(names(1), ['Rosa', 'Mia', 'Tom', 'Dev', 'Sam', 'Nora']);
+  assert.deepEqual(names(2), ['Tom', 'Dev', 'Rosa', 'Mia', 'Sam', 'Nora']);
+  assert.deepEqual(names(3), ['Tom', 'Leo', 'Dev', 'Sam', 'Nora', 'Ivy']);
+});
+
 test('a sixth pour is ignored', () => {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   for (let i = 0; i < 5; i++) assert.equal(pour(shift, 'cocoa'), true);
   assert.equal(canPour(shift), false);
   assert.equal(pour(shift, 'espresso'), false);
@@ -66,7 +75,7 @@ test('a sixth pour is ignored', () => {
 });
 
 test('an ingredient that is not in the data is not poured', () => {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   pour(shift, 'tea');
   assert.equal(pour(shift, 'sugar'), false);
   assert.equal(pour(shift, undefined), false);
@@ -74,7 +83,7 @@ test('an ingredient that is not in the data is not poured', () => {
 });
 
 test('dump empties the cup and counts, but does nothing on an empty cup', () => {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   assert.equal(canDump(shift), false);
   assert.equal(dump(shift), false);
   assert.equal(shift.dumps, 0);
@@ -85,7 +94,7 @@ test('dump empties the cup and counts, but does nothing on an empty cup', () => 
 });
 
 test("dumps are counted per customer, and Rosa's are free", () => {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   const tips = [3, 2, 0].map((dumps) => {
     for (let i = 0; i < dumps; i++) {
       pour(shift, 'cocoa');
@@ -100,7 +109,7 @@ test("dumps are counted per customer, and Rosa's are free", () => {
 });
 
 test('serve is ignored for an empty cup and for a cup of only ice', () => {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   assert.equal(canServe(shift), false);
   assert.equal(serve(shift), false);
   pour(shift, 'ice');
@@ -113,7 +122,7 @@ test('serve is ignored for an empty cup and for a cup of only ice', () => {
 
 test('the cup note: ice alone, milk, or nothing', () => {
   const noteFor = (...cup) => {
-    const shift = startShift(data);
+    const shift = startShift(data, 1);
     pourAll(shift, cup);
     return cupNote(shift);
   };
@@ -133,13 +142,13 @@ test('the result keeps what the dumps cost', () => {
 });
 
 test('the body type switch works only from customer 5 on', () => {
-  for (const { id } of customers.slice(0, 4)) {
+  for (const id of regulars.slice(0, 4)) {
     const shift = shiftAt(id);
     assert.equal(canSwitchBody(shift), false, id);
     assert.equal(switchBody(shift, 'fast'), false, id);
     assert.equal(shift.body, 'average', id);
   }
-  for (const { id } of customers.slice(4)) {
+  for (const id of regulars.slice(4)) {
     const shift = shiftAt(id);
     assert.equal(canSwitchBody(shift), true, id);
     assert.equal(switchBody(shift, 'average'), false, `${id}: already on average`);
@@ -194,7 +203,7 @@ test('serving locks in the result: no move works until the next customer', () =>
 });
 
 test('next does nothing before serving, then clears the turn', () => {
-  const shift = startShift(data);
+  const shift = startShift(data, 1);
   assert.equal(nextCustomer(shift), false);
   assert.equal(shift.index, 0);
   pour(shift, 'cocoa');

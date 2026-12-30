@@ -121,7 +121,7 @@ function onHowToClosed(skipped) {
 }
 
 function beginShift() {
-  shift = startShift(data);
+  shift = startShift(data, 1);
   copyState = 'idle';
   showCustomer();
 }
@@ -272,8 +272,8 @@ function forecastPanel() {
   const customer = currentCustomer(shift);
   const verdict = forecast(shift);
   const checked = canServe(shift);
-  const switchIsNew = shift.index + 1 === data.rules.bodySwitchFromCustomer;
-  const noteIsNew = customer === data.customers.find((other) => other.note);
+  const switchIsNew = shift.index + 1 === shift.night.bodySwitchFromCustomer;
+  const noteIsNew = customer === shift.customers.find(({ notes }) => notes.length > 0);
   return h('section', { class: 'panel' },
     h('div', { class: 'panel-head' },
       h('h2', null, strings.play.forecast),
@@ -443,8 +443,9 @@ function loaded(image) {
 
 buildNotice();
 try {
-  const [rules, ingredients, customers] = await Promise.all(['rules', 'ingredients', 'customers'].map(loadJson));
-  data = { rules, ingredients, customers };
+  const [rules, ingredients, customers, nights] =
+    await Promise.all(['rules', 'ingredients', 'customers', 'nights'].map(loadJson));
+  data = { rules, ingredients, customers, nights };
   await Promise.all([
     ...customers.map((customer) => customerSprite(customer, 'neutral')),
     ...ingredients.map(({ id }) => sprite(`ingredients/${id}`)),

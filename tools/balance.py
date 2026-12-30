@@ -1,7 +1,9 @@
-"""Try every cup against every customer and print the balance table (docs/02, section 9).
+"""Try every cup against every customer of every night and print the balance tables
+(docs/02, section 9).
 
-Exits with an error when winning cups stop dropping from one customer to the next,
-or when a single cup wins every customer.
+Exits with an error when winning cups stop dropping from one customer to the next, or in total
+from one night to the next, when a single cup wins a whole night, or when an order has no
+winning cup.
 """
 
 import json
@@ -20,7 +22,8 @@ def load(name):
 
 RULES = load("rules.json")
 INGREDIENTS = load("ingredients.json")
-CUSTOMERS = load("customers.json")
+PEOPLE = {person["id"]: person for person in load("customers.json")}
+NIGHTS = load("nights.json")
 
 TICKS_PER_HOUR = 60 / RULES["tickMinutes"]
 LAST_TICK = int(RULES["hours"] * TICKS_PER_HOUR)
@@ -69,43 +72,78 @@ def wins(cup, customer, body):
         bedtime = int(customer["asleepBy"] * TICKS_PER_HOUR)
         if max(amounts[bedtime:]) > RULES["sleepMg"]:
             return False
-    return customer["note"] is None or NOTE_CHECKS[customer["note"]](tags_in(cup))
+    return all(NOTE_CHECKS[note](tags_in(cup)) for note in customer["notes"])
 
 
-def all_cups():
+def cups_without(out_of_stock):
+    stock = [item for item in INGREDIENTS if item["id"] not in out_of_stock]
     for size in range(1, RULES["cupSize"] + 1):
-        for cup in combinations_with_replacement(INGREDIENTS, size):
+        for cup in combinations_with_replacement(stock, size):
             if any("ice" not in item["tags"] for item in cup):
                 yield cup
 
 
-def main():
-    cups = list(all_cups())
+def drops(numbers):
+    return all(later < earlier for earlier, later in zip(numbers, numbers[1:]))
+
+
+def check_night(night):
+    """Print one night's table. Returns its column of the summary table and what is wrong with it."""
+    customers = [PEOPLE[visit["who"]] | visit for visit in night["customers"]]
+    cups = list(cups_without(night["outOfStock"]))
     winners = []
     traps = []
-    for customer in CUSTOMERS:
+    for customer in customers:
         real = {i for i, cup in enumerate(cups) if wins(cup, customer, customer["body"])}
         forecast = {i for i, cup in enumerate(cups) if wins(cup, customer, "average")}
         winners.append(real)
         traps.append(len(forecast - real))
 
+    print(f"Night {night['id']}: {night['name']}")
     print(f"Cups tried: {len(cups):,}")
     print()
     print(f"{'Customer':<10}{'Winning cups':>14}{'Share':>8}{'Average-forecast traps':>25}")
-    for number, (customer, won, trapped) in enumerate(zip(CUSTOMERS, winners, traps), start=1):
+    for number, (customer, won, trapped) in enumerate(zip(customers, winners, traps), start=1):
         name = f"{number} {customer['name']}"
         print(f"{name:<10}{len(won):>14}{len(won) / len(cups):>8.1%}{trapped:>25}")
-
-    win_all = len(set.intersection(*winners))
     print()
-    print(f"Cups that win all {len(CUSTOMERS)}: {win_all}")
 
-    errors = []
     counts = [len(won) for won in winners]
-    if any(later >= earlier for earlier, later in zip(counts, counts[1:])):
+    win_all = len(set.intersection(*winners))
+    errors = []
+    if not drops(counts):
         errors.append("winning cups do not go down from the first customer to the last")
     if win_all:
         errors.append("at least one cup wins every customer")
+    for customer, won in zip(customers, winners):
+        if not won:
+            errors.append(f"no cup wins {customer['name']}")
+
+    column = {
+        "Winning cups, all customers": sum(counts),
+        "Smallest winning cup": ", ".join(
+            str(min((len(cups[i]) for i in won), default="none")) for won in winners
+        ),
+        "Average-forecast traps": sum(traps),
+        "Cups that win every customer": win_all,
+    }
+    return column, [f"night {night['id']}: {error}" for error in errors]
+
+
+def main():
+    columns = []
+    errors = []
+    for night in NIGHTS:
+        column, night_errors = check_night(night)
+        columns.append(column)
+        errors += night_errors
+
+    print(f"{'All nights':<30}" + "".join(f"{'Night ' + str(night['id']):>20}" for night in NIGHTS))
+    for label in columns[0]:
+        print(f"{label:<30}" + "".join(f"{column[label]:>20}" for column in columns))
+
+    if not drops([column["Winning cups, all customers"] for column in columns]):
+        errors.append("the total of winning cups does not go down from night to night")
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     return 1 if errors else 0

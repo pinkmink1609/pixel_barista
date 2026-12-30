@@ -71,8 +71,8 @@ export function judge(cup, customer, body, data) {
     const at = hoursAt(tickAt(customer.asleepBy) + night.indexOf(mg));
     lines.push({ kind: 'asleep', met: mg <= rules.sleepMg, mg, at, limit: rules.sleepMg });
   }
-  if (customer.note) {
-    lines.push({ kind: 'note', met: NOTE_CHECKS[customer.note](tagsIn(cup, data)) });
+  for (const note of customer.notes) {
+    lines.push({ kind: 'note', note, met: NOTE_CHECKS[note](tagsIn(cup, data)) });
   }
 
   const peak = Math.max(...amounts);
@@ -95,6 +95,25 @@ export function brokenTicks(amounts, customer, rules) {
 
 export function canServe(cup, data) {
   return itemsIn(cup, data).some((item) => !item.tags.includes('ice'));
+}
+
+// What a paid hint says, by the rule "How HINT picks" in docs/02, section 7. `body` is the
+// customer's real body type, `stock` the ids of what is not out tonight.
+export function hint(cup, customer, body, stock, data) {
+  const shelf = data.ingredients.map(({ id }) => id).filter((id) => stock.includes(id));
+  const wins = (fuller) => canServe(fuller, data) && judge(fuller, customer, body, data).happy;
+  // Fewest extra pours first, each count in shelf order, so the first win is the nearest cup.
+  for (let count = 0; count <= data.rules.cupSize - cup.length; count++) {
+    const extra = mixes(shelf, count).find((pours) => wins([...cup, ...pours]));
+    if (extra) return count === 0 ? { action: 'serve' } : { action: 'add', ingredient: extra[0] };
+  }
+  return { action: 'dump' };
+}
+
+// Every mix of `count` ids in the order of the list: aa, ab, ac, bb, bc, cc.
+function mixes(ids, count) {
+  if (count === 0) return [[]];
+  return ids.flatMap((id, i) => mixes(ids.slice(i), count - 1).map((rest) => [id, ...rest]));
 }
 
 function earned(verdict, data) {

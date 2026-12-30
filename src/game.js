@@ -1,5 +1,5 @@
 // One shift: whose turn it is, what is in the cup, what each customer paid. No DOM.
-// `data` is { rules, ingredients, customers }, straight from data/*.json.
+// `data` is { rules, ingredients, customers, nights }, straight from data/*.json.
 // Every move changes the shift in place and returns false when it did nothing.
 
 import { canServe as isDrink, dumpCost, face, judge, tip } from './model.js';
@@ -7,12 +7,18 @@ import { canServe as isDrink, dumpCost, face, judge, tip } from './model.js';
 // phase: 'mixing' until the cup is served, then 'served', and 'over' after the last customer.
 const newTurn = (index) => ({ index, phase: 'mixing', cup: [], body: 'average', dumps: 0 });
 
-export function startShift(data) {
-  return { data, results: [], ...newTurn(0) };
+// Everyone who comes in on one night: who they are, joined with what they want this time.
+export function customersOn(night, people) {
+  return night.customers.map((visit) => ({ ...people.find(({ id }) => id === visit.who), ...visit }));
+}
+
+export function startShift(data, nightId) {
+  const night = data.nights.find(({ id }) => id === nightId);
+  return { data, night, customers: customersOn(night, data.customers), results: [], ...newTurn(0) };
 }
 
 export function currentCustomer(shift) {
-  return shift.data.customers[shift.index];
+  return shift.customers[shift.index];
 }
 
 export function canPour(shift) {
@@ -24,7 +30,7 @@ export function canDump(shift) {
 }
 
 export function canSwitchBody(shift) {
-  return shift.phase === 'mixing' && shift.index + 1 >= shift.data.rules.bodySwitchFromCustomer;
+  return shift.phase === 'mixing' && shift.index + 1 >= shift.night.bodySwitchFromCustomer;
 }
 
 export function canServe(shift) {
@@ -87,7 +93,7 @@ export function serve(shift) {
 
 export function nextCustomer(shift) {
   if (shift.phase !== 'served') return false;
-  if (shift.index + 1 < shift.data.customers.length) {
+  if (shift.index + 1 < shift.customers.length) {
     Object.assign(shift, newTurn(shift.index + 1));
   } else {
     shift.phase = 'over';
@@ -97,11 +103,11 @@ export function nextCustomer(shift) {
 
 // Totals so far. After the last customer these are the end-of-shift numbers.
 export function summary(shift) {
-  const { rules, customers } = shift.data;
+  const { rules } = shift.data;
   const happy = shift.results.filter((result) => result.verdict.happy).length;
   return {
     happy,
-    customers: customers.length,
+    customers: shift.customers.length,
     tips: shift.results.reduce((sum, result) => sum + result.tip, 0),
     rank: rules.ranks.find((rank) => happy >= rank.minHappy).name,
     squares: shift.results.map((result) => result.square),

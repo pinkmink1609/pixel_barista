@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 
 import rules from '../data/rules.json' with { type: 'json' };
 import ingredients from '../data/ingredients.json' with { type: 'json' };
-import customers from '../data/customers.json' with { type: 'json' };
+import people from '../data/customers.json' with { type: 'json' };
+import nights from '../data/nights.json' with { type: 'json' };
+import { customersOn } from '../src/game.js';
 import { face, judge, woreOffAt } from '../src/model.js';
 import {
   bodyReason, formatAxis, formatClock, formatTime, headline, orderDetail, orderLabel, shelfLabel, strings,
 } from '../src/strings.js';
 
 const data = { rules, ingredients };
+const customers = customersOn(nights[0], people);
 const byId = Object.fromEntries(customers.map((customer) => [customer.id, customer]));
 
 function resultFor(id, cup) {
@@ -51,6 +54,13 @@ test('order lines read as in docs/02, section 6', () => {
     ['SHARP midnight to 4 AM', 'NO COFFEE'],
     ['SHARP 1 AM to 6 AM', 'ASLEEP by 2 PM', 'HOT'],
   ]);
+});
+
+test('two notes read as two lines, each with its own words', () => {
+  const sam = customersOn(nights[1], people).find(({ id }) => id === 'sam');
+  const notes = judge(['coldbrew'], sam, 'fast', data).lines.filter(({ kind }) => kind === 'note');
+  assert.deepEqual(notes.map((line) => [orderLabel(line, sam), orderDetail(line, sam, false)]),
+    [['ICED', 'no ice yet'], ['NO COFFEE', 'tastes of coffee']]);
 });
 
 test('the number behind each line', () => {
