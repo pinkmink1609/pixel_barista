@@ -8,12 +8,12 @@ export function track(name, props = {}) {
 let shiftsStarted = 0;
 
 // Every shift sends this, replays too, so shift_end divided by shift_start is the finish rate.
-export function trackShiftStart() {
+export function trackShiftStart(night) {
   shiftsStarted += 1;
-  track('shift_start', { shift: shiftsStarted });
+  track('shift_start', { night, shift: shiftsStarted });
 }
 
-export function trackReplay() {
+export function trackReplay(night) {
   track('replay');
-  trackShiftStart();
+  trackShiftStart(night);
 }

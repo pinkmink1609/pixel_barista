@@ -1,4 +1,4 @@
-// Every string the player reads, except customer speech, which is in data/customers.json.
+// Every string the player reads, except what is in data/: customer speech, names and night cards.
 
 // `hour` counts from the first midnight and may pass 24: 28 is 4 AM the next morning.
 function clockParts(hour) {
@@ -42,21 +42,31 @@ const NOTE_DETAILS = {
 // Fast is the normal case, so only the slow ones say it.
 const SPEED_WORDS = { slow: 'slow', slower: 'slower' };
 
+const BODY_TYPES = { fast: 'fast burner', average: 'average', slow: 'slow burner' };
+
 const DISCLAIMER = 'A just-for-fun simulation, not health advice.';
 
 export const strings = {
   logo: 'PIXEL BARISTA',
   subtitle: 'NIGHT SHIFT',
   disclaimer: DISCLAIMER,
-  loadError: 'The café could not open. Please reload the page.',
+  loadError: 'The cafe could not open. Please reload the page.',
 
   notice: {
     title: 'Best played on a computer',
-    body: 'This window is too narrow for the whole café.',
+    body: 'This window is too narrow for the whole cafe.',
     button: 'CONTINUE ANYWAY',
   },
 
-  title: { start: 'START SHIFT', howTo: 'HOW TO PLAY' },
+  title: {
+    start: 'START SHIFT',
+    continue: 'CONTINUE',
+    howTo: 'HOW TO PLAY',
+    reset: 'RESET PROGRESS',
+    resetQuestion: 'Start over? Your wallet, furniture and nights will be cleared.',
+    resetYes: 'YES',
+    resetNo: 'NO',
+  },
 
   howTo: {
     heading: 'HOW TO PLAY',
@@ -78,10 +88,33 @@ export const strings = {
     skip: 'SKIP',
   },
 
+  night: (id, name) => `NIGHT ${id} · ${name.toUpperCase()}`,
+  nightCard: { start: 'START' },
+
+  cafe: {
+    heading: 'THE CAFE',
+    best: (happy, total, tips) => `best ${happy}/${total} · $${tips}`,
+    notPlayed: 'not played yet',
+    play: 'PLAY',
+    locked: (previous) => `Finish night ${previous} first`,
+    happyTotal: (happy, total) => `Happy customers: ${happy} of ${total}`,
+    furniture: 'FURNITURE',
+    buy: (price) => `$${price} · BUY`,
+    owned: 'OWNED',
+  },
+
   hud: {
-    customer: (number, total) => `NIGHT SHIFT · CUSTOMER ${number}/${total}`,
-    tips: 'TIPS',
+    customer: (night, number, total) => `NIGHT ${night} · CUSTOMER ${number}/${total}`,
+    tonight: 'TONIGHT',
+    wallet: 'WALLET',
     money: (amount) => `$${amount}`,
+  },
+
+  // One per entry of FIRST_TIPS in game.js.
+  firstTips: {
+    hint: (price) => `Stuck? A hint costs $${price} from your wallet.`,
+    iced: 'ICED: the drink needs ice.',
+    body: 'Some people burn caffeine faster or slower. Listen to what they say.',
   },
 
   // The keys are also the last part of each customer's sprite file name.
@@ -106,8 +139,12 @@ export const strings = {
     dump: (cost) => `DUMP -$${cost}`,
     dumpFree: 'DUMP · FREE',
     serve: 'SERVE',
-    noteHint: 'New: an order note. It is about what is in the cup.',
-    bodyHint: (name) => `New: not everyone is average. ${name}'s words tell you which to pick.`,
+    out: 'OUT',
+    help: { hint: (price) => `HINT $${price}`, ask: (price) => `ASK $${price}` },
+    hintAdd: (ingredient) => `Try adding ${ingredient}.`,
+    hintDump: 'This cup cannot be saved. Dump it.',
+    hintServe: 'This cup already works. Serve it.',
+    asked: (name, body) => `${name}: ${BODY_TYPES[body]}`,
   },
 
   chart: {
@@ -132,12 +169,12 @@ export const strings = {
   result: {
     tip: (amount) => `TIP $${amount}`,
     dumps: (count, cost) => `${count} ${count === 1 ? 'dump' : 'dumps'}: -$${cost}`,
-    bodyType: { fast: 'Body type: fast burner', average: 'Body type: average', slow: 'Body type: slow burner' },
+    bodyType: (body) => `Body type: ${BODY_TYPES[body]}`,
     next: 'NEXT',
   },
 
   end: {
-    heading: 'SHIFT OVER',
+    heading: (night) => `NIGHT ${night} OVER`,
     happy: (happy, total) => `${happy}/${total} HAPPY`,
     tips: (amount) => `$${amount} TIPS`,
     customerTip: (name, amount) => `${name} $${amount}`,
@@ -145,6 +182,11 @@ export const strings = {
     copy: 'COPY RESULT',
     copied: 'COPIED',
     copyByHand: 'Copying did not work here. Select the text and copy it by hand:',
+    help: (count) => `Help used: ${count}`,
+    wallet: (amount) => `Wallet: $${amount}`,
+    // Night 2 opens before the player has ever seen the café, so that line also says what tips are for.
+    opened: (night) => `${night === 2 ? 'Tips are yours to spend. ' : ''}Night ${night} is open.`,
+    toCafe: 'BACK TO CAFE',
     playAgain: 'PLAY AGAIN',
   },
 

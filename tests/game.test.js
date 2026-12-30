@@ -7,8 +7,8 @@ import customers from '../data/customers.json' with { type: 'json' };
 import nights from '../data/nights.json' with { type: 'json' };
 import {
   ask, canAsk, canDump, canHint, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump,
-  forecast, inStock, lastTime, lastTimeLine, nextCustomer, pour, serve, startShift, summary,
-  switchBody, takeHint,
+  forecast, helpAnswer, inStock, isHintShown, lastTime, lastTimeLine, nextCustomer, pour, serve,
+  startShift, summary, switchBody, takeHint,
 } from '../src/game.js';
 import { serveBadly, serveWell } from './play.js';
 
@@ -289,10 +289,13 @@ test('a hint costs $20 and names an ingredient, dump or serve', () => {
   const says = [[], ['espresso', 'espresso'], ['espresso']].map((poured) => {
     pourAll(shift, poured);
     assert.equal(takeHint(shift), true);
-    return [shift.answer.said, shift.wallet];
+    return [helpAnswer(shift), shift.wallet];
   });
-  assert.deepEqual(says, [['espresso', 40], ['serve', 20], ['dump', 0]]);
-  assert.equal(shift.answer.kind, 'hint');
+  assert.deepEqual(says, [
+    [{ kind: 'hint', said: 'espresso' }, 40],
+    [{ kind: 'hint', said: 'serve' }, 20],
+    [{ kind: 'hint', said: 'dump' }, 0],
+  ]);
   assert.equal(summary(shift).help, 3);
 });
 
@@ -309,22 +312,43 @@ test('a hint follows the real body type, not the picked one', () => {
   pourAll(shift, ['matcha', 'matcha']);
   assert.equal(forecast(shift).happy, true, 'fine on the average forecast');
   takeHint(shift);
-  assert.equal(shift.answer.said, 'tea');
+  assert.equal(helpAnswer(shift).said, 'tea');
   assert.equal(shift.body, 'average', 'the switch stays where the player put it');
 });
 
-test('a dump clears the hint but not the answer to Ask, and gives no money back', () => {
-  const shift = nightAt(1, 'nora', { wallet: 0 });
-  pour(shift, 'cocoa');
+test('a pour or a dump clears the hint and gives no money back', () => {
+  const shift = nightAt(1, 'mia', { wallet: 100 });
   takeHint(shift);
-  const { wallet } = shift;
-  dump(shift);
-  assert.equal(shift.answer, null);
-  assert.equal(shift.wallet, wallet);
   pour(shift, 'cocoa');
-  ask(shift);
+  assert.equal(helpAnswer(shift), null);
+  takeHint(shift);
   dump(shift);
-  assert.deepEqual(shift.answer, { kind: 'ask', said: 'slow' });
+  assert.equal(helpAnswer(shift), null);
+  assert.equal(shift.wallet, 120 - 2 * 20);
+});
+
+test('a refused pour or dump leaves the hint', () => {
+  const shift = startShift(data, 3, { wallet: 100 });
+  takeHint(shift);
+  assert.equal(pour(shift, 'coldbrew'), false);
+  assert.equal(dump(shift), false);
+  assert.equal(helpAnswer(shift).kind, 'hint');
+});
+
+test('the answer to Ask stays for the whole customer, behind a newer hint', () => {
+  const shift = nightAt(1, 'nora', { wallet: 0 });
+  const slow = { kind: 'ask', said: 'slow' };
+  takeHint(shift);
+  ask(shift);
+  assert.deepEqual(helpAnswer(shift), slow, 'what was just paid for is shown');
+  takeHint(shift);
+  assert.equal(helpAnswer(shift).kind, 'hint');
+  pour(shift, 'cocoa');
+  assert.deepEqual(helpAnswer(shift), slow);
+  dump(shift);
+  assert.deepEqual(helpAnswer(shift), slow);
+  switchBody(shift, 'fast');
+  assert.deepEqual(helpAnswer(shift), slow, 'the switch does not change what was said');
 });
 
 test('the next customer starts with no answer, and Ask works again', () => {
@@ -333,7 +357,7 @@ test('the next customer starts with no answer, and Ask works again', () => {
   takeHint(shift);
   serveWell(shift);
   nextCustomer(shift);
-  assert.equal(shift.answer, null);
+  assert.equal(helpAnswer(shift), null);
   assert.equal(shift.body, 'average');
   assert.equal(canAsk(shift), true);
   assert.equal(shift.helpUsed, 2, 'the count is for the whole night');
@@ -345,7 +369,7 @@ test('Ask costs $10, sets the real body type, and works once per customer', () =
   switchBody(shift, 'slow');
   assert.equal(ask(shift), true);
   assert.equal(shift.body, 'fast');
-  assert.deepEqual(shift.answer, { kind: 'ask', said: 'fast' });
+  assert.deepEqual(helpAnswer(shift), { kind: 'ask', said: 'fast' });
   assert.equal(shift.wallet, wallet - 10);
   assert.equal(canAsk(shift), false);
   assert.equal(ask(shift), false);
@@ -404,9 +428,9 @@ test('a hint never names what is out tonight', () => {
   while (shift.phase !== 'over') {
     do {
       takeHint(shift);
-      assert.notEqual(shift.answer.said, 'coldbrew');
-    } while (pour(shift, shift.answer.said));
-    assert.equal(shift.answer.said, 'serve');
+      assert.notEqual(helpAnswer(shift).said, 'coldbrew');
+    } while (pour(shift, helpAnswer(shift).said));
+    assert.equal(helpAnswer(shift).said, 'serve');
     serve(shift);
     nextCustomer(shift);
   }
@@ -435,4 +459,43 @@ test('serving someone tonight does not change what the shift started with', () =
   const shift = startShift(data, 2, { memory });
   serveWell(shift);
   assert.equal(lastTime(shift), 'unhappy');
+});
+
+// What each customer of a night has: [Hint button, first-time tips].
+function newThings(nightId, start) {
+  const shift = startShift(data, nightId, start);
+  const seen = [];
+  while (shift.phase !== 'over') {
+    seen.push([isHintShown(shift), shift.firstTips]);
+    serveBadly(shift);
+    nextCustomer(shift);
+  }
+  return { seen, tipsSeen: shift.tipsSeen };
+}
+
+test('first night: no Hint for Rosa, and one tip each at customers 2, 4 and 5', () => {
+  const { seen, tipsSeen } = newThings(1);
+  assert.deepEqual(seen, [
+    [false, []], [true, ['hint']], [true, []], [true, ['iced']], [true, ['body']], [true, []],
+  ]);
+  assert.deepEqual(tipsSeen, ['hint', 'iced', 'body']);
+});
+
+test('once night 1 is finished, Hint is always there and no tip comes back', () => {
+  const start = { nights: { 1: {} }, tipsSeen: ['hint', 'iced', 'body'] };
+  for (const nightId of [1, 2, 3]) {
+    assert.deepEqual(newThings(nightId, start).seen, Array(6).fill([true, []]), `night ${nightId}`);
+  }
+});
+
+test('a first-time tip stays while its customer is served, whatever is poured', () => {
+  const shift = nightAt(1, 'mia');
+  pour(shift, 'cocoa');
+  dump(shift);
+  assert.deepEqual(shift.firstTips, ['hint']);
+});
+
+test('the ICED tip waits for an ICED order, not just any note', () => {
+  assert.deepEqual(startShift(data, 2).firstTips, ['hint', 'body'], 'Tom wants it HOT');
+  assert.ok(nightAt(2, 'dev').firstTips.includes('iced'));
 });

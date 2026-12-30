@@ -1,7 +1,7 @@
 // What the player keeps between nights and visits: one plain object, never changed in place.
 // A move returns a new object, or null when it refuses.
-// It is saved only at the end of a night and when furniture is bought, so a night left
-// half-way never happened.
+// It is saved at the end of a night, when furniture is bought and when How to play closes, never
+// during a night, so a night left half-way never happened.
 
 import { summary } from './game.js';
 
@@ -11,6 +11,7 @@ const OLD_HOW_TO_KEY = 'pixel-barista-returning'; // the only thing the one-nigh
 export function newProgress() {
   return {
     howToSeen: false,
+    tipsSeen: [], // which first-time tips were shown, see FIRST_TIPS in game.js
     wallet: 0,
     furniture: [], // ids of what is owned
     nights: {}, // night id to its best { happy, tips, squares }. Not in here: never finished.
@@ -20,6 +21,15 @@ export function newProgress() {
 
 export function isOpen(progress, nightId) {
   return nightId === 1 || nightId - 1 in progress.nights;
+}
+
+export function hasFinishedANight(progress) {
+  return Object.keys(progress.nights).length > 0;
+}
+
+// Best results of all nights added up.
+export function happyTotal(progress) {
+  return Object.values(progress.nights).reduce((sum, best) => sum + best.happy, 0);
 }
 
 const isBetter = (result, best) =>
@@ -34,6 +44,7 @@ export function finishNight(progress, shift) {
   const served = shift.results.map(({ customer, verdict }) => [customer.id, verdict.happy]);
   return {
     ...progress,
+    tipsSeen: shift.tipsSeen,
     wallet,
     nights: { ...progress.nights, [night]: isBetter(result, best) ? result : best },
     memory: { ...progress.memory, ...Object.fromEntries(served) },

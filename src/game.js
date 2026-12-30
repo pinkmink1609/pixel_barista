@@ -5,9 +5,9 @@
 import { canServe as isDrink, dumpCost, face, hint, judge, tip } from './model.js';
 
 // phase: 'mixing' until the cup is served, then 'served', and 'over' after the last customer.
-// answer: what help last said for this customer, { kind: 'hint' or 'ask', said }, or null.
+// hint: an ingredient id, 'dump' or 'serve', for as long as the cup stays as it was, or null.
 const newTurn = (index) => ({
-  index, phase: 'mixing', cup: [], body: 'average', dumps: 0, asked: false, answer: null,
+  index, phase: 'mixing', cup: [], body: 'average', dumps: 0, asked: false, hint: null,
 });
 
 // Everyone who comes in on one night: who they are, joined with what they want this time.
@@ -16,10 +16,27 @@ export function customersOn(night, people) {
 }
 
 // The last argument is what the player brings into the night. A progress object fits as it is.
-export function startShift(data, nightId, { wallet = 0, memory = {} } = {}) {
+export function startShift(data, nightId, { wallet = 0, memory = {}, nights = {}, tipsSeen = [] } = {}) {
   const night = data.nights.find(({ id }) => id === nightId);
   const customers = customersOn(night, data.customers);
-  return { data, night, customers, memory, wallet, helpUsed: 0, results: [], ...newTurn(0) };
+  const isFirstNight = nightId === 1 && !(1 in nights);
+  const shift = { data, night, customers, isFirstNight, memory, tipsSeen, wallet, helpUsed: 0, results: [] };
+  startTurn(shift, 0);
+  return shift;
+}
+
+// What gets a one-line tip on the first turn it is there, once ever.
+const FIRST_TIPS = {
+  hint: isHintShown,
+  iced: (shift) => currentCustomer(shift).notes.includes('ICED'),
+  body: canSwitchBody,
+};
+
+function startTurn(shift, index) {
+  Object.assign(shift, newTurn(index));
+  const isDue = (tip) => !shift.tipsSeen.includes(tip) && FIRST_TIPS[tip](shift);
+  shift.firstTips = Object.keys(FIRST_TIPS).filter(isDue);
+  shift.tipsSeen = [...shift.tipsSeen, ...shift.firstTips];
 }
 
 export function currentCustomer(shift) {
@@ -61,6 +78,11 @@ export function canServe(shift) {
   return shift.phase === 'mixing' && isDrink(shift.cup, shift.data);
 }
 
+// The very first customer comes before there is any money, so the button would only confuse.
+export function isHintShown(shift) {
+  return !(shift.isFirstNight && shift.index === 0);
+}
+
 const canAfford = (shift, kind) => shift.wallet >= shift.data.rules.help[kind];
 
 export function canHint(shift) {
@@ -70,6 +92,12 @@ export function canHint(shift) {
 // A happy regular has already said their body type, so there is nothing left to ask.
 export function canAsk(shift) {
   return canSwitchBody(shift) && !shift.asked && lastTime(shift) !== 'happy' && canAfford(shift, 'ask');
+}
+
+// What the line next to the help buttons holds: the hint, or else the answer to Ask, or null.
+export function helpAnswer(shift) {
+  if (shift.hint) return { kind: 'hint', said: shift.hint };
+  return shift.asked ? { kind: 'ask', said: currentCustomer(shift).body } : null;
 }
 
 // The one thing worth saying about what is in the cup: 'iceOnly', 'milk' or null.
@@ -83,6 +111,7 @@ export function cupNote(shift) {
 export function pour(shift, ingredientId) {
   if (!canPour(shift) || !inStock(shift).includes(ingredientId)) return false;
   shift.cup.push(ingredientId);
+  shift.hint = null;
   return true;
 }
 
@@ -90,8 +119,7 @@ export function dump(shift) {
   if (!canDump(shift)) return false;
   shift.cup = [];
   shift.dumps += 1;
-  // A hint was about the cup that is now gone. The answer to Ask is still true.
-  if (shift.answer?.kind === 'hint') shift.answer = null;
+  shift.hint = null;
   return true;
 }
 
@@ -101,27 +129,27 @@ export function switchBody(shift, body) {
   return true;
 }
 
-function payForHelp(shift, kind, said) {
+function payForHelp(shift, kind) {
   shift.wallet -= shift.data.rules.help[kind];
   shift.helpUsed += 1;
-  shift.answer = { kind, said };
 }
 
-// Says an ingredient id, 'dump' or 'serve'.
 export function takeHint(shift) {
   if (!canHint(shift)) return false;
   const customer = currentCustomer(shift);
   const { action, ingredient } = hint(shift.cup, customer, customer.body, inStock(shift), shift.data);
-  payForHelp(shift, 'hint', ingredient ?? action);
+  shift.hint = ingredient ?? action;
+  payForHelp(shift, 'hint');
   return true;
 }
 
-// Says the body type and moves the switch to it. The player can still move it away.
+// The customer says their body type and the switch moves to it. The player can still move it away.
 export function ask(shift) {
   if (!canAsk(shift)) return false;
   shift.body = currentCustomer(shift).body;
   shift.asked = true;
-  payForHelp(shift, 'ask', shift.body);
+  shift.hint = null; // or it would hide the answer that was just paid for
+  payForHelp(shift, 'ask');
   return true;
 }
 
@@ -156,7 +184,7 @@ export function serve(shift) {
 export function nextCustomer(shift) {
   if (shift.phase !== 'served') return false;
   if (shift.index + 1 < shift.customers.length) {
-    Object.assign(shift, newTurn(shift.index + 1));
+    startTurn(shift, shift.index + 1);
   } else {
     shift.phase = 'over';
   }

@@ -68,11 +68,13 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .prop { position: absolute; width: 96px; height: 96px; }
 
 /* ---------- Title ---------- */
+.title-screen .button-row { align-items: center; }
 .title-screen { display: grid; gap: 24px; text-align: center; }
 .title-screen .scene { height: 520px; }
 .title-screen .window { left: 48px; }
 .title-screen .window.second { left: auto; right: 48px; }
 .title-screen .clock { left: 452px; top: 40px; }
+.title-screen .lamp { left: 260px; top: 0; }
 .title-screen .machine { left: 80px; bottom: 82px; }
 .title-screen .jar { left: 184px; bottom: 79px; }
 .title-screen .plant { right: 80px; bottom: 85px; }
@@ -87,6 +89,8 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .card { min-height: 240px; padding: 24px 20px; color: var(--outline); background: var(--cream); border: 4px solid var(--outline); }
 .card b { display: block; margin-bottom: 16px; font-size: 32px; line-height: 40px; color: var(--wood); }
 .card h2 { margin-bottom: 12px; font-size: calc(112px / 3); line-height: 40px; }
+.cards.one { grid-template-columns: 496px; justify-content: center; }
+.cards.one .card { min-height: 0; }
 
 /* ---------- Play ---------- */
 .hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 4px 8px; letter-spacing: 1px; }
@@ -103,10 +107,11 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 /* 24 x 32 canvas pixels at x4. */
 .cup { position: absolute; left: 276px; bottom: 76px; width: 96px; height: 128px; image-rendering: pixelated; }
 
-.panel { display: flex; flex-direction: column; padding: 8px 12px; background: var(--outline); border: 4px solid var(--dusk); }
+/* Tight, because the order can have four lines plus the jitters row, and help goes under them. */
+.panel { display: flex; flex-direction: column; padding: 4px 12px; background: var(--outline); border: 4px solid var(--dusk); }
 .panel h2 { color: var(--mint); letter-spacing: 1px; }
-.panel-head { display: flex; justify-content: space-between; align-items: center; min-height: 28px; margin-bottom: 4px; }
-.hint { color: var(--rose); }
+.panel-head { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
+.aside { color: var(--rose); }
 
 .body-switch { display: flex; }
 .body-switch button { padding: 2px 8px; color: var(--cream); background: var(--night); border: 2px solid var(--dusk); }
@@ -114,14 +119,14 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .body-switch button[aria-pressed="true"] { color: var(--outline); background: var(--mint); }
 
 /* 388 x 202 is the canvas at x2. The gutters hold the labels. */
-.chart { position: relative; flex: none; margin: 8px 0 0 40px; width: 388px; height: 228px; }
+.chart { position: relative; flex: none; margin: 4px 0 0 40px; width: 388px; height: 228px; }
 .chart canvas { display: block; width: 388px; height: 202px; image-rendering: pixelated; }
 .chart span { position: absolute; }
 .chart-mg { right: 100%; top: calc(var(--top) - 9px); margin-right: 6px; }
 .chart-level { left: 100%; top: calc(var(--top) - 9px); margin-left: 6px; }
 .chart-hour { top: 206px; left: calc(var(--left) - 24px); width: 48px; text-align: center; }
 
-.legend { display: flex; gap: 16px; margin: 2px 0 8px; white-space: nowrap; }
+.legend { display: flex; gap: 16px; margin-bottom: 4px; white-space: nowrap; }
 .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
 
 .order li { display: flex; align-items: center; gap: 8px; height: 22px; }
@@ -129,6 +134,10 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .order .met .detail { color: var(--mint); }
 .order .missed .detail, .order .jitters { color: var(--red); }
 .order .dumps { color: var(--rose); }
+
+.help { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.help button { padding: 0 8px; background: var(--dusk); border: 2px solid var(--mint); }
+.help button:disabled { color: var(--tan); background: var(--night); border-color: var(--dusk); }
 
 /* Tick and cross, because neither font has the signs. One solid shape each, so they hold together at any zoom. */
 .mark { position: relative; flex: none; width: 20px; height: 20px; border: 2px solid var(--dusk); }
@@ -151,6 +160,7 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .ingredient b, .ingredient small { display: block; font-size: 1em; }
 .ingredient small { color: var(--wood); }
 .ingredient:disabled small { color: inherit; }
+.ingredient:disabled .out { color: var(--red); }
 .ingredient:not(:disabled):hover { background: var(--amber); }
 
 .cup-side { display: grid; gap: 8px; }
@@ -162,8 +172,31 @@ button:focus-visible, textarea:focus-visible { outline: 4px solid var(--blue); o
 .cup-full { color: var(--rose); }
 .cup-buttons { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 
-/* ---------- End of shift ---------- */
-.end-screen { display: grid; gap: 24px; justify-items: center; padding-top: 88px; text-align: center; }
+/* ---------- Café ---------- */
+/* After Play, because both use the same stage and these places have to win. */
+.cafe-scene .clock { left: 184px; top: 28px; }
+.cafe-scene .lamp { left: 316px; top: 0; }
+.cafe-scene .machine { left: 24px; bottom: 82px; }
+.cafe-scene .jar { left: 184px; bottom: 79px; }
+.cafe-scene .plant { left: 328px; bottom: 81px; }
+
+.nights { display: grid; gap: 12px; margin-top: 8px; }
+.nights li { display: flex; justify-content: space-between; align-items: center; height: 120px; padding: 0 12px; background: var(--night); border: 4px solid var(--dusk); }
+.nights .btn { padding: 10px 20px; }
+.nights .squares { gap: 4px; margin-top: 8px; }
+.nights .squares i { width: 20px; height: 20px; border: 0; }
+.happy-total { margin: auto 0; color: var(--amber); }
+
+/* As tall as the shelf and the cup panel on Play, so the frame keeps its size. */
+.shop { display: grid; grid-template: auto 1fr / repeat(4, 1fr); gap: 4px 12px; height: 176px; margin-top: 12px; }
+.shop h2 { grid-column: 1 / -1; color: var(--mint); letter-spacing: 1px; }
+.shop .owned:disabled { color: var(--cream); }
+.shop .owned:disabled small { color: var(--mint); }
+.shop .owned:disabled .sprite { opacity: 1; }
+
+/* ---------- End of night ---------- */
+.end-screen { display: grid; gap: 20px; justify-items: center; padding-top: 24px; text-align: center; }
+.end-money { display: flex; gap: 48px; }
 .score { display: flex; gap: 48px; font: 32px / 40px "Press Start 2P", monospace; }
 .rank { font: 24px / 32px "Press Start 2P", monospace; color: var(--mint); }
 .squares { display: flex; gap: 8px; }

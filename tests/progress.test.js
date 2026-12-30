@@ -8,7 +8,8 @@ import nights from '../data/nights.json' with { type: 'json' };
 import furniture from '../data/furniture.json' with { type: 'json' };
 import { lastTime, nextCustomer, startShift, summary, takeHint } from '../src/game.js';
 import {
-  buy, canBuy, finishNight, isOpen, loadProgress, newProgress, saveProgress,
+  buy, canBuy, finishNight, happyTotal, hasFinishedANight, isOpen, loadProgress, newProgress,
+  saveProgress,
 } from '../src/progress.js';
 import { playNight, serveBadly, serveWell } from './play.js';
 
@@ -53,12 +54,28 @@ test('finishing a night keeps the tips, the best result and who was happy, and o
   const progress = finish(frozen(newProgress()), 1, firstHappy(5));
   assert.deepEqual(progress, {
     howToSeen: false,
+    tipsSeen: ['hint', 'iced', 'body'],
     wallet: 140,
     furniture: [],
     nights: { 1: { happy: 5, tips: 140, squares: ['green', 'green', 'green', 'green', 'green', 'red'] } },
     memory: { rosa: true, mia: true, tom: true, dev: true, sam: true, nora: false },
   });
   assert.deepEqual(openNights(progress), [1, 2]);
+});
+
+test('there is something to continue once a night is finished, however it went', () => {
+  const seenHowTo = frozen({ ...newProgress(), howToSeen: true });
+  assert.equal(hasFinishedANight(seenHowTo), false);
+  assert.equal(hasFinishedANight(finish(seenHowTo, 1, firstHappy(0))), true);
+});
+
+test('the happy total adds up the best result of each night', () => {
+  let progress = frozen(newProgress());
+  assert.equal(happyTotal(progress), 0);
+  progress = finish(progress, 1, firstHappy(5));
+  progress = finish(progress, 1, firstHappy(2));
+  progress = finish(progress, 2, firstHappy(4));
+  assert.equal(happyTotal(progress), 9);
 });
 
 test('the next night opens whatever the score', () => {
@@ -194,6 +211,11 @@ test('the old flag no longer counts once there is saved progress, so a reset sta
   const storage = fakeStorage({ 'pixel-barista-returning': '1' });
   saveProgress(newProgress(), storage);
   assert.equal(loadProgress(storage).howToSeen, false);
+});
+
+test('progress saved without a newer field gets its starting value', () => {
+  const storage = fakeStorage({ 'pixel-barista-progress': '{"wallet":30}' });
+  assert.deepEqual(loadProgress(storage), { ...newProgress(), wallet: 30 });
 });
 
 test('saved progress that cannot be read starts over', () => {

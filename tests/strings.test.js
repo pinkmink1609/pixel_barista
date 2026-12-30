@@ -126,3 +126,19 @@ test('the reason line after a wrong body type pick', () => {
   assert.equal(reasonFor('nora', ['espresso', 'tea']),
     'Nora clears caffeine slowly. It stayed higher than forecast.');
 });
+
+test('what help says, word for word as in docs/02, section 7, and docs/03, section 6', () => {
+  const { play } = strings;
+  assert.equal(play.hintAdd('Matcha'), 'Try adding Matcha.');
+  assert.equal(play.hintDump, 'This cup cannot be saved. Dump it.');
+  assert.equal(play.hintServe, 'This cup already works. Serve it.');
+  assert.equal(play.asked('Sam', 'fast'), 'Sam: fast burner');
+});
+
+test('first-time tips, word for word as in docs/03, section 2', () => {
+  assert.equal(strings.firstTips.hint(rules.help.hint), 'Stuck? A hint costs $20 from your wallet.');
+  assert.equal(strings.firstTips.iced, 'ICED: the drink needs ice.');
+  assert.equal(strings.firstTips.body, 'Some people burn caffeine faster or slower. Listen to what they say.');
+  assert.equal(strings.end.opened(2), 'Tips are yours to spend. Night 2 is open.');
+  assert.equal(strings.end.opened(3), 'Night 3 is open.');
+});
