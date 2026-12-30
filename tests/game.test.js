@@ -6,9 +6,11 @@ import ingredients from '../data/ingredients.json' with { type: 'json' };
 import customers from '../data/customers.json' with { type: 'json' };
 import nights from '../data/nights.json' with { type: 'json' };
 import {
-  canDump, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump, forecast,
-  nextCustomer, pour, serve, startShift, summary, switchBody,
+  ask, canAsk, canDump, canHint, canPour, canServe, canSwitchBody, cupNote, currentCustomer, dump,
+  forecast, inStock, lastTime, lastTimeLine, nextCustomer, pour, serve, startShift, summary,
+  switchBody, takeHint,
 } from '../src/game.js';
+import { serveBadly, serveWell } from './play.js';
 
 const data = { rules, ingredients, customers, nights };
 const regulars = nights[0].customers.map(({ who }) => who);
@@ -220,11 +222,14 @@ test('a perfect shift is $180, and the shift ends after customer 6', () => {
   const shift = playShift((customer) => WINNING_CUPS[customer.id]);
   assert.deepEqual(shift.results.map((result) => result.tip), [20, 30, 30, 30, 30, 40]);
   assert.deepEqual(summary(shift), {
+    night: 1,
     happy: 6,
     customers: 6,
     tips: 180,
     rank: 'Night Shift Legend',
     squares: Array(6).fill('green'),
+    help: 0,
+    wallet: 180,
   });
   assert.equal(nextCustomer(shift), false);
   assert.equal(pour(shift, 'tea'), false);
@@ -251,4 +256,183 @@ RANKS.forEach((rank, happy) => {
     assert.equal(summary(shift).happy, happy);
     assert.equal(summary(shift).rank, rank);
   });
+});
+
+// ---------- brief 4: wallet, help, stock, memory ----------
+
+// The turn of `id` on a night, after serving everyone before them well.
+function nightAt(nightId, id, start) {
+  const shift = startShift(data, nightId, start);
+  while (currentCustomer(shift).id !== id) {
+    serveWell(shift);
+    nextCustomer(shift);
+  }
+  return shift;
+}
+
+test('the wallet goes up by the tip at each serve', () => {
+  const shift = startShift(data, 1, { wallet: 15 });
+  serveCup(shift, ['tea']);
+  assert.equal(shift.wallet, 15 + 20);
+  nextCustomer(shift);
+  serveCup(shift, ['espresso', 'espresso', 'espresso']);
+  assert.equal(shift.wallet, 35 + 10, 'one line met');
+  nextCustomer(shift);
+  serveCup(shift, JITTERS_CUP);
+  assert.equal(shift.wallet, 45, 'jitters pay nothing');
+  assert.equal(summary(shift).tips, 30, 'the tips are only what tonight paid');
+});
+
+test('a hint costs $20 and names an ingredient, dump or serve', () => {
+  const shift = nightAt(1, 'mia', { wallet: 40 });
+  assert.equal(shift.wallet, 60);
+  const says = [[], ['espresso', 'espresso'], ['espresso']].map((poured) => {
+    pourAll(shift, poured);
+    assert.equal(takeHint(shift), true);
+    return [shift.answer.said, shift.wallet];
+  });
+  assert.deepEqual(says, [['espresso', 40], ['serve', 20], ['dump', 0]]);
+  assert.equal(shift.answer.kind, 'hint');
+  assert.equal(summary(shift).help, 3);
+});
+
+test('a hint is refused when the wallet is short, and nothing changes', () => {
+  const shift = startShift(data, 1, { wallet: 19 });
+  const before = structuredClone(shift);
+  assert.equal(canHint(shift), false);
+  assert.equal(takeHint(shift), false);
+  assert.deepEqual(shift, before);
+});
+
+test('a hint follows the real body type, not the picked one', () => {
+  const shift = nightAt(1, 'sam', { wallet: 100 });
+  pourAll(shift, ['matcha', 'matcha']);
+  assert.equal(forecast(shift).happy, true, 'fine on the average forecast');
+  takeHint(shift);
+  assert.equal(shift.answer.said, 'tea');
+  assert.equal(shift.body, 'average', 'the switch stays where the player put it');
+});
+
+test('a dump clears the hint but not the answer to Ask, and gives no money back', () => {
+  const shift = nightAt(1, 'nora', { wallet: 0 });
+  pour(shift, 'cocoa');
+  takeHint(shift);
+  const { wallet } = shift;
+  dump(shift);
+  assert.equal(shift.answer, null);
+  assert.equal(shift.wallet, wallet);
+  pour(shift, 'cocoa');
+  ask(shift);
+  dump(shift);
+  assert.deepEqual(shift.answer, { kind: 'ask', said: 'slow' });
+});
+
+test('the next customer starts with no answer, and Ask works again', () => {
+  const shift = nightAt(1, 'sam', { wallet: 0 });
+  ask(shift);
+  takeHint(shift);
+  serveWell(shift);
+  nextCustomer(shift);
+  assert.equal(shift.answer, null);
+  assert.equal(shift.body, 'average');
+  assert.equal(canAsk(shift), true);
+  assert.equal(shift.helpUsed, 2, 'the count is for the whole night');
+});
+
+test('Ask costs $10, sets the real body type, and works once per customer', () => {
+  const shift = nightAt(1, 'sam', { wallet: 0 });
+  const { wallet } = shift;
+  switchBody(shift, 'slow');
+  assert.equal(ask(shift), true);
+  assert.equal(shift.body, 'fast');
+  assert.deepEqual(shift.answer, { kind: 'ask', said: 'fast' });
+  assert.equal(shift.wallet, wallet - 10);
+  assert.equal(canAsk(shift), false);
+  assert.equal(ask(shift), false);
+  assert.equal(shift.wallet, wallet - 10);
+  assert.equal(switchBody(shift, 'average'), true, 'the player can still move the switch');
+});
+
+test('Ask is refused while the switch is hidden', () => {
+  for (const id of regulars.slice(0, 4)) {
+    const shift = nightAt(1, id, { wallet: 100 });
+    assert.equal(canAsk(shift), false, id);
+    assert.equal(ask(shift), false, id);
+  }
+});
+
+test('Ask is refused when the wallet is short', () => {
+  assert.equal(canAsk(startShift(data, 2, { wallet: 9 })), false);
+  assert.equal(canAsk(startShift(data, 2, { wallet: 10 })), true);
+});
+
+test('Ask is refused when a happy regular has already said their body type', () => {
+  const askTom = (tom) => ask(startShift(data, 2, { wallet: 100, memory: { tom } }));
+  assert.equal(askTom(true), false);
+  assert.equal(askTom(false), true);
+});
+
+test('help is refused after serving and after the night', () => {
+  const shift = startShift(data, 2, { wallet: 100 });
+  const refused = () => {
+    const before = structuredClone(shift);
+    assert.equal(takeHint(shift), false);
+    assert.equal(ask(shift), false);
+    assert.deepEqual(shift, before);
+  };
+  while (shift.phase !== 'over') {
+    serveBadly(shift);
+    refused();
+    nextCustomer(shift);
+  }
+  refused();
+});
+
+test('what is out tonight is not in stock and is not poured', () => {
+  const night2 = startShift(data, 2);
+  assert.deepEqual(inStock(night2), ingredients.map(({ id }) => id));
+  assert.equal(pour(night2, 'coldbrew'), true);
+
+  const night3 = startShift(data, 3);
+  assert.deepEqual(inStock(night3), ['espresso', 'tea', 'matcha', 'decaf', 'milk', 'cocoa', 'ice']);
+  assert.equal(pour(night3, 'coldbrew'), false);
+  assert.deepEqual(night3.cup, []);
+});
+
+test('a hint never names what is out tonight', () => {
+  const shift = startShift(data, 3, { wallet: 10_000 });
+  while (shift.phase !== 'over') {
+    do {
+      takeHint(shift);
+      assert.notEqual(shift.answer.said, 'coldbrew');
+    } while (pour(shift, shift.answer.said));
+    assert.equal(shift.answer.said, 'serve');
+    serve(shift);
+    nextCustomer(shift);
+  }
+  assert.equal(summary(shift).happy, 6);
+});
+
+test('on nights 2 and 3 a customer says how last time went', () => {
+  const lineOf = (nightId, id, memory) => lastTimeLine(nightAt(nightId, id, { memory }));
+  assert.equal(lineOf(2, 'sam', { sam: true }), 'You nailed it before. Remember, I burn fast.');
+  assert.equal(lineOf(2, 'sam', { sam: false }), 'Last stream was rough. Do better?');
+  assert.equal(lineOf(3, 'leo', { tom: true }), null, 'never served before');
+  assert.equal(lineOf(3, 'leo', { leo: true }), 'Worked a treat. I told you, I burn fast.');
+});
+
+test('on night 1 nobody brings up last time', () => {
+  for (const wasHappy of [true, false]) {
+    const shift = nightAt(1, 'sam', { memory: { sam: wasHappy } });
+    assert.equal(lastTime(shift), null);
+    assert.equal(lastTimeLine(shift), null);
+    assert.equal(canAsk(shift), true);
+  }
+});
+
+test('serving someone tonight does not change what the shift started with', () => {
+  const memory = Object.freeze({ tom: false });
+  const shift = startShift(data, 2, { memory });
+  serveWell(shift);
+  assert.equal(lastTime(shift), 'unhappy');
 });

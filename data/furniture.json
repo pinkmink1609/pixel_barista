@@ -1,6 +1,6 @@
 [
   { "id": "lamp", "name": "Lamp", "price": 60 },
   { "id": "plant", "name": "Plant", "price": 90 },
-  { "id": "jar", "name": "Cookie jar", "price": 120 },
+  { "id": "jar", "name": "Bean jar", "price": 120 },
   { "id": "clock", "name": "Clock", "price": 150 }
 ]

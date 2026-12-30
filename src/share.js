@@ -4,10 +4,11 @@ const EMOJI = { green: '🟩', yellow: '🟨', red: '🟥' };
 
 // `totals` is what summary() in game.js returns.
 export function shareText(totals, link) {
+  const squares = totals.squares.map((square) => EMOJI[square]).join('');
   return [
     strings.share.title,
-    strings.share.score(totals.happy, totals.customers, totals.tips),
-    totals.squares.map((square) => EMOJI[square]).join(''),
+    strings.share.score(totals.night, totals.happy, totals.customers, totals.tips),
+    totals.help > 0 ? `${squares} 💡${totals.help}` : squares,
     link,
   ].join('\n');
 }

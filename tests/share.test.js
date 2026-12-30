@@ -3,14 +3,24 @@ import assert from 'node:assert/strict';
 
 import { copyText, shareText } from '../src/share.js';
 
+const totals = {
+  night: 1, happy: 3, customers: 6, tips: 105, rank: 'Trainee',
+  squares: ['green', 'green', 'red', 'yellow', 'green', 'yellow'],
+  help: 0, wallet: 105,
+};
+
 test('share text, character for character', () => {
-  const totals = {
-    happy: 3, customers: 6, tips: 105, rank: 'Trainee',
-    squares: ['green', 'green', 'red', 'yellow', 'green', 'yellow'],
-  };
   assert.equal(
     shareText(totals, 'https://example.com/barista/'),
-    'Pixel Barista: Night Shift\n3/6 happy · $105 tips\n🟩🟩🟥🟨🟩🟨\nhttps://example.com/barista/',
+    'Pixel Barista: Night Shift\nNight 1 · 3/6 happy · $105 tips\n🟩🟩🟥🟨🟩🟨\nhttps://example.com/barista/',
+  );
+});
+
+test('share text with help used, as in docs/02, section 7', () => {
+  const squares = ['green', 'green', 'green', 'yellow', 'green', 'green'];
+  assert.equal(
+    shareText({ ...totals, night: 2, happy: 5, tips: 210, squares, help: 2 }, '(link)'),
+    'Pixel Barista: Night Shift\nNight 2 · 5/6 happy · $210 tips\n🟩🟩🟩🟨🟩🟩 💡2\n(link)',
   );
 });
 

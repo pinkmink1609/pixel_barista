@@ -150,7 +150,7 @@ export const strings = {
 
   share: {
     title: 'Pixel Barista: Night Shift',
-    score: (happy, customers, tips) => `${happy}/${customers} happy · $${tips} tips`,
+    score: (night, happy, customers, tips) => `Night ${night} · ${happy}/${customers} happy · $${tips} tips`,
   },
 };
 
