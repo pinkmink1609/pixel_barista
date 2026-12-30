@@ -4,11 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pixel Barista: Night Shift</title>
-  <!-- An empty icon, so the browser does not ask for /favicon.ico. -->
-  <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Jersey+10&display=swap" rel="stylesheet">
+  <!-- Apps that build link previews do not run scripts, so these strings are here and not in
+       strings.js. They also need full addresses, unlike every other path in the game. -->
+  <meta name="description" content="Three nights behind the counter. Mix each drink so a 24-hour caffeine curve lets your customer work, then sleep.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pixel Barista: Night Shift">
+  <meta property="og:description" content="Three nights behind the counter. Mix each drink so a 24-hour caffeine curve lets your customer work, then sleep.">
+  <meta property="og:url" content="https://pinkmink1609.github.io/pixel_barista/">
+  <meta property="og:image" content="https://pinkmink1609.github.io/pixel_barista/assets/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Six customers lined up at the counter of a pixel-art cafe at night">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/sprites/ingredients/espresso.png">
+  <!-- crossorigin even though they are our own: without it the browser loads each font twice. -->
+  <link rel="preload" href="assets/fonts/pressstart2p/PressStart2P-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/jersey10/Jersey10-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="src/style.css">
   <script type="module" src="src/ui.js"></script>
 </head>

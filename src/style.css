@@ -1,3 +1,7 @@
+/* block: a fallback font has other widths, and ui.js measures the frame once these are ready. */
+@font-face { font-family: "Press Start 2P"; font-display: block; src: url("../assets/fonts/pressstart2p/PressStart2P-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Jersey 10"; font-display: block; src: url("../assets/fonts/jersey10/Jersey10-Regular.ttf") format("truetype"); }
+
 /* The 16 Neon Arcade colours from docs/art/style-board.html. No other colours. */
 :root {
   --outline: #0d0b1a;
